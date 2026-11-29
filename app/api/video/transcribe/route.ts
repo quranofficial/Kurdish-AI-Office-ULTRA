@@ -5,7 +5,7 @@ import { getAuthenticatedUser } from "@/lib/server-auth";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-const supported = new Set(["video/mp4", "video/webm", "video/quicktime", "video/x-msvideo", "video/mpeg", "video/3gpp"]);
+const mimeByExtension: Record<string, string> = { mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime", avi: "video/x-msvideo", mpeg: "video/mpeg", mpg: "video/mpeg", "3gp": "video/3gpp" };
 
 export async function POST(request: NextRequest) {
   const user = await getAuthenticatedUser(request);
@@ -21,7 +21,9 @@ export async function POST(request: NextRequest) {
   const file = form.get("video");
   const target = form.get("target") === "translation" ? "translation" : "transcript";
   if (!(file instanceof File)) return NextResponse.json({ error: "تکایە فایلێکی ڤیدیۆ هەڵبژێرە." }, { status: 400 });
-  if (!supported.has(file.type)) return NextResponse.json({ error: "فۆرماتی ڤیدیۆ پشتگیری ناکرێت. MP4، WebM یان MOV بەکاربهێنە." }, { status: 415 });
+  const extension = file.name.toLowerCase().split(".").pop() || "";
+  const mimeType = mimeByExtension[extension];
+  if (!mimeType || (file.type && file.type !== mimeType)) return NextResponse.json({ error: "فۆرماتی ڤیدیۆ پشتگیری ناکرێت. MP4، WebM، MOV، AVI یان 3GP بەکاربهێنە." }, { status: 415 });
   if (file.size < 1 || file.size > 4 * 1024 * 1024) return NextResponse.json({ error: "قەبارەی ڤیدیۆ دەبێت لە ٤MB کەمتر بێت." }, { status: 413 });
 
   try {
@@ -36,7 +38,7 @@ export async function POST(request: NextRequest) {
         model: process.env.GEMINI_MODEL || "gemini-3.8-flash",
         input: [
           { type: "text", text: prompt },
-          { type: "video", data: bytes.toString("base64"), mime_type: file.type }
+          { type: "video", data: bytes.toString("base64"), mime_type: mimeType }
         ],
         store: false,
         generation_config: { thinking_level: "low", max_output_tokens: 6000 }
