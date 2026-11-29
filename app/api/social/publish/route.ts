@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
   try {
     const form = new FormData();
     form.set("user", profile);
-    form.set("title", text.slice(0, 100));
+    form.set("title", text);
     if (platforms.includes("facebook")) form.set("facebook_page_id", process.env.UPLOAD_POST_FACEBOOK_PAGE_ID!);
     for (const platform of [...new Set(platforms)]) form.append("platform[]", platform);
     const upstream = await fetch("https://api.upload-post.com/api/upload_text", {
