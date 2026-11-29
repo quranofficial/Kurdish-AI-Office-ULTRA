@@ -20,10 +20,10 @@ const initialAgents: Agent[] = [
   { id: "voice", name: "یاریدەدەری دەنگی", role: "قسەکردن بە سۆرانی", icon: AudioLines, color: "cyan", status: "KurdishTTS", enabled: true },
   { id: "strategy", name: "ستراتیژی بازرگانی", role: "پلانی گەشە و داهات", icon: TrendingUp, color: "green", status: "ئامادە", enabled: true },
   { id: "marketing", name: "مارکێتینگ", role: "ناوەڕۆک و ڕیکلام", icon: Sparkles, color: "pink", status: "ئامادە", enabled: true },
-  { id: "video", name: "وەرگێڕی ڤیدیۆ", role: "ژێرنووسی کوردی", icon: Video, color: "blue", status: "Upload-Post پێویستە", enabled: true },
+  { id: "video", name: "وەرگێڕی ڤیدیۆ", role: "ژێرنووسی کوردی", icon: Video, color: "blue", status: "Gemini Video", enabled: true },
   { id: "ceo", name: "بەڕێوەبەری CEO", role: "ڕێکخستنی ئەرک و بڕیاردان", icon: Crown, color: "violet", status: "یاریدەدەری AI چالاک", enabled: true },
   { id: "research", name: "توێژەری زیرەک", role: "توێژینەوە و بەراوردی زانیاری", icon: Search, color: "blue", status: "یاریدەدەری AI چالاک", enabled: true },
-  { id: "social", name: "بەڕێوەبەری سۆشیال", role: "پلانی پۆست و ناوەڕۆک", icon: Share2, color: "pink", status: "یاریدەدەری AI چالاک", enabled: true },
+  { id: "social", name: "بەڕێوەبەری سۆشیال", role: "پلانی پۆست و ناوەڕۆک", icon: Share2, color: "pink", status: "Upload-Post پێویستە", enabled: true },
   { id: "automation", name: "ئۆتۆماتیککردنی ئەرک", role: "خشتە و بیرخستنەوە", icon: Workflow, color: "green", status: "یاریدەدەری AI چالاک", enabled: true },
   { id: "documents", name: "ستۆدیۆی بەڵگەنامە", role: "ڕاپۆرت و فایل و PDF", icon: FileText, color: "gold", status: "یاریدەدەری AI چالاک", enabled: true },
   { id: "personal", name: "یاریدەدەری کەسی", role: "یارمەتی و ڕێکخستنی کارەکان", icon: UserRound, color: "cyan", status: "یاریدەدەری AI چالاک", enabled: true }
