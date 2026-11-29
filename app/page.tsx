@@ -212,7 +212,7 @@ export default function Home() {
       </aside>
 
       <section className="main-area">
-        <header className="topbar"><div><span className="eyebrow">KURDISH AI WORKSPACE</span><h1>بەخێربێیت بۆ ئۆفیسی زیرەک</h1><p>هەموو ئەرکەکانت لە یەک شوێنەوە بەڕێوەببە.</p></div><div className="top-actions"><span className="live-pill"><i/> {serviceStatus ? (serviceStatus.gemini ? "Gemini پشکنرا" : "پێویستی بە ڕێکخستن") : "پشکنین..."}</span><button className="icon-button" aria-label="ڕێکخستن"><Settings2 size={19}/></button><div className="avatar">K</div></div></header>
+        <header className="topbar"><div><span className="eyebrow">KURDISH AI WORKSPACE</span><h1>بەخێربێیت بۆ ئۆفیسی زیرەک</h1><p>هەموو ئەرکەکانت لە یەک شوێنەوە بەڕێوەببە.</p></div><div className="top-actions"><span className="live-pill"><i/> {serviceStatus ? (serviceStatus.gemini ? "کلیلی Gemini دانراوە" : "پێویستی بە ڕێکخستن") : "پشکنین..."}</span><button className="icon-button" aria-label="ڕێکخستن"><Settings2 size={19}/></button><div className="avatar">K</div></div></header>
 
         <section className="account-panel">
           <div className="account-heading">
