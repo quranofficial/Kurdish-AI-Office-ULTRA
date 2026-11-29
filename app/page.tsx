@@ -135,8 +135,15 @@ export default function Home() {
     if (!text.trim() || busy) return;
     setBusy(true); setAnswer(""); setAnswerAgentName(""); setNotice("");
     try {
+      if (!supabase) throw new Error("پەیوەندی هەژمار ڕێکنەخراوە.");
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error("بۆ بەکارهێنانی AI تکایە بچۆ ژوورەوە.");
       const response = await fetch("/api/chat", {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`
+        },
         body: JSON.stringify({ message: text, agentId: selectedAgent })
       });
       const data = await response.json();
@@ -173,8 +180,15 @@ export default function Home() {
     if (!text.trim() || speaking) return;
     setSpeaking(true); setNotice("");
     try {
+      if (!supabase) throw new Error("پەیوەندی هەژمار ڕێکنەخراوە.");
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error("بۆ بەکارهێنانی دەنگ تکایە بچۆ ژوورەوە.");
       const response = await fetch("/api/tts", {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`
+        },
         body: JSON.stringify({ text: text.slice(0, 500) })
       });
       if (!response.ok) {
