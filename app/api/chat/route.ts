@@ -80,6 +80,7 @@ export async function POST(request: NextRequest) {
               system_instruction: systemInstruction,
               input: message,
               store: false,
+              ...(agent.id === "news" || agent.id === "gold" ? { tools: [{ type: "google_search" }] } : {}),
               generation_config: {
                 thinking_level: "low",
                 max_output_tokens: 2500
@@ -161,8 +162,23 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const citations = Array.isArray(data?.steps)
+      ? data.steps
+          .filter((step: { type?: string }) => step.type === "model_output")
+          .flatMap((step: { content?: Array<{ annotations?: Array<{ type?: string; title?: string; url?: string }> }> }) =>
+            (step.content || []).flatMap(part => (part.annotations || [])
+              .filter(annotation => annotation.type === "url_citation" && typeof annotation.url === "string")
+              .map(annotation => ({ title: annotation.title || "سەرچاوە", url: annotation.url! })))
+          )
+      : [];
+    const uniqueCitations = [...new Map(citations.map((item: { title: string; url: string }) => [item.url, item])).values()].slice(0, 8);
+    const answerWithSources = uniqueCitations.length
+      ? answer + "\\n\\nسەرچاوەکان:\\n" + uniqueCitations.map((item: { title: string; url: string }) => "- " + item.title + ": " + item.url).join("\\n")
+      : answer;
+
     return NextResponse.json({
-      answer,
+      answer: answerWithSources,
+      sources: uniqueCitations,
       agentId: agent.id,
       agentName: agent.name,
       model: usedModel
