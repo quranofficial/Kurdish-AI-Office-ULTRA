@@ -41,3 +41,5 @@
 .tool-error{color:#fca5a5;font-size:12px;line-height:1.7}
 .copy-output{display:inline-flex;align-items:center;gap:5px;margin-bottom:8px;border:0;background:transparent;color:var(--accent,#c4b5fd);font:inherit;font-size:12px;cursor:pointer}
 @media(max-width:760px){.live-tool-grid{grid-template-columns:1fr}.live-tool-card{padding:16px}.market-results{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.video-output-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
