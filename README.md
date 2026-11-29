@@ -1,1 +1,43 @@
-# Kurdish-AI-Office-ULTRA
+# Kurdish AI Office ULTRA
+
+**Mobile-first AI workspace in Sorani Kurdish.**
+
+A new project built for a practical, low-cost Kurdish AI office. The first milestone includes a responsive dashboard, configurable specialist agents, a Gemini chat API route, and a secure server-side KurdishTTS integration.
+
+## Stack
+- Next.js App Router + TypeScript
+- Responsive RTL Sorani Kurdish interface
+- Gemini API (server-side; optional until configured)
+- KurdishTTS TTS API (server-side; API key never exposed to the browser)
+- Deployable to Vercel free tier (usage and provider limits apply)
+
+## Run locally
+1. Install Node.js 20+.
+2. Run `npm install`.
+3. Copy `.env.example` to `.env.local` and add keys if available.
+4. Run `npm run dev`, then open http://localhost:3000.
+
+## Environment variables
+- `GEMINI_API_KEY`: optional, enables AI chat.
+- `GEMINI_MODEL`: optional; defaults to `gemini-2.5-flash`.
+- `KURDISH_TTS_API_KEY`: optional TTS key from KurdishTTS Settings → API.
+- `KURDISH_TTS_SPEAKER_ID`: optional; defaults to `sorani_85`.
+- `KURDISH_TTS_MODEL_VERSION`: optional; defaults to `v3`.
+
+Never put provider API keys in `NEXT_PUBLIC_*` variables or client-side code.
+
+## KurdishTTS
+The server route `POST /api/tts` accepts `{ "text": "..." }` and proxies the request to KurdishTTS. The route keeps the API key on the server. Free-tier request limits and usage terms apply. See the [API reference](https://www.kurdishtts.com/docs/api).
+
+## Current milestone
+- [x] Sorani RTL mobile dashboard
+- [x] Specialist agent directory and enable/disable controls (local UI state)
+- [x] Gemini chat server route
+- [x] KurdishTTS server-side speech route
+- [x] GitHub Actions build check
+- [ ] Persistent user accounts, schedules and agent settings (Supabase)
+- [ ] Live market/news data sources with attribution and timestamps
+- [ ] Voice input streaming and video subtitle workflow
+- [ ] Social network OAuth integrations and publishing permissions
+
+Features not yet connected are clearly marked as planned; the dashboard does not fabricate live prices, news, or connected social accounts.

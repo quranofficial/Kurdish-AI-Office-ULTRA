@@ -1,0 +1,120 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import {
+  Activity, ArrowUpLeft, AudioLines, Bot, BriefcaseBusiness, CalendarClock,
+  Check, ChevronLeft, CircleDollarSign, Globe2, Headphones, Lightbulb,
+  MessageCircle, Mic, Newspaper, Play, Plus, Send, Settings2, ShieldCheck,
+  Sparkles, TrendingUp, Video, Volume2, Wallet, X, Zap
+} from "lucide-react";
+
+type Agent = { id: string; name: string; role: string; icon: typeof Bot; color: string; status: string; enabled: boolean };
+
+const initialAgents: Agent[] = [
+  { id: "news", name: "هەواڵنامە", role: "هەواڵی کوردستان و جیهان", icon: Newspaper, color: "violet", status: "ئامادە", enabled: true },
+  { id: "gold", name: "شارەزای زێڕ و دراو", role: "نرخ و شیکردنەوەی بازاڕ", icon: CircleDollarSign, color: "gold", status: "چاوەڕێی سەرچاوە", enabled: true },
+  { id: "voice", name: "یاریدەدەری دەنگی", role: "قسەکردن بە سۆرانی", icon: AudioLines, color: "cyan", status: "KurdishTTS", enabled: true },
+  { id: "strategy", name: "ستراتیژی بازرگانی", role: "پلانی گەشە و داهات", icon: TrendingUp, color: "green", status: "ئامادە", enabled: true },
+  { id: "marketing", name: "مارکێتینگ", role: "ناوەڕۆک و ڕیکلام", icon: Sparkles, color: "pink", status: "ئامادە", enabled: true },
+  { id: "video", name: "وەرگێڕی ڤیدیۆ", role: "ژێرنووسی کوردی", icon: Video, color: "blue", status: "لە پلانی داهاتوو", enabled: false }
+];
+
+const quickPrompts = ["پوختەیەک لە هەواڵە گرنگەکانی ئەمڕۆ بدە", "چۆن بزنسێکی بچووک دەست پێ بکەم؟", "پلانی مارکێتینگ بۆ پەیجێکی نوێ دابنێ"];
+
+export default function Home() {
+  const [agents, setAgents] = useState(initialAgents);
+  const [message, setMessage] = useState("");
+  const [answer, setAnswer] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const [notice, setNotice] = useState("");
+  const enabledCount = useMemo(() => agents.filter(a => a.enabled).length, [agents]);
+
+  async function askAI(text = message) {
+    if (!text.trim() || busy) return;
+    setBusy(true); setAnswer(""); setNotice("");
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "هەڵەیەک ڕوویدا");
+      setAnswer(data.answer);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "پەیوەندی سەرکەوتوو نەبوو");
+    } finally { setBusy(false); }
+  }
+
+  async function speak(text: string) {
+    if (!text.trim() || speaking) return;
+    setSpeaking(true); setNotice("");
+    try {
+      const response = await fetch("/api/tts", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: text.slice(0, 500) })
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || "دروستکردنی دەنگ سەرکەوتوو نەبوو");
+      }
+      const audio = new Audio(URL.createObjectURL(await response.blob()));
+      audio.onended = () => { URL.revokeObjectURL(audio.src); setSpeaking(false); };
+      audio.onerror = () => setSpeaking(false);
+      await audio.play();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "هەڵەی دەنگ");
+      setSpeaking(false);
+    }
+  }
+
+  function toggleAgent(id: string) {
+    setAgents(current => current.map(agent => agent.id === id ? { ...agent, enabled: !agent.enabled } : agent));
+  }
+
+  return (
+    <main className="app-shell">
+      <aside className="sidebar">
+        <div className="brand"><div className="brand-mark"><Sparkles size={21}/></div><div><b>KAI <span>ULTRA</span></b><small>ئۆفیسی زیرەکی دەستکرد</small></div></div>
+        <div className="side-label">سەرەکی</div>
+        <a className="nav-item active"><Activity size={18}/> داشبۆرد</a>
+        <a className="nav-item" href="#agents"><Bot size={18}/> ئەجێنتەکان</a>
+        <a className="nav-item" href="#assistant"><MessageCircle size={18}/> گفتوگۆی AI</a>
+        <a className="nav-item" href="#voice"><Headphones size={18}/> دەنگی کوردی</a>
+        <div className="side-label">ئامرازەکان</div>
+        <a className="nav-item" href="#market"><Wallet size={18}/> زێڕ و دراو</a>
+        <a className="nav-item" href="#ideas"><Lightbulb size={18}/> بیرۆکە و ستراتیژی</a>
+        <a className="nav-item" href="#video"><Video size={18}/> وەرگێڕی ڤیدیۆ</a>
+        <div className="sidebar-bottom"><div className="secure"><ShieldCheck size={17}/><span>پاراستنی کلیلەکان<br/><small>تەنها لە سێرڤەر</small></span></div><div className="version">نسخەی بنەڕەتی · 0.1.0</div></div>
+      </aside>
+
+      <section className="main-area">
+        <header className="topbar"><div><span className="eyebrow">KURDISH AI WORKSPACE</span><h1>بەخێربێیت بۆ ئۆفیسی زیرەک</h1><p>هەموو ئەرکەکانت لە یەک شوێنەوە بەڕێوەببە.</p></div><div className="top-actions"><span className="live-pill"><i/> سیستەم ئامادەیە</span><button className="icon-button" aria-label="ڕێکخستن"><Settings2 size={19}/></button><div className="avatar">K</div></div></header>
+
+        <section className="hero">
+          <div className="hero-copy"><div className="hero-tag"><Zap size={14}/> YOUR AI TEAM, IN SORANI</div><h2>کارەکانت زیرەکتر<br/><em>بەڕێوەببە.</em></h2><p>یاریدەدەری تایبەت بۆ هەواڵ، بازرگانی، دەنگ و داهێنان — بە زمانی خۆت.</p><a href="#assistant" className="primary-link">دەستپێکردنی گفتوگۆ <ArrowUpLeft size={17}/></a></div>
+          <div className="hero-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="core"><Sparkles size={42}/></div><div className="float-chip chip-a"><Newspaper size={16}/> هەواڵ</div><div className="float-chip chip-b"><AudioLines size={16}/> دەنگی سۆرانی</div><div className="float-chip chip-c"><TrendingUp size={16}/> ستراتیژی</div></div>
+        </section>
+
+        <div className="section-heading"><div><span className="eyebrow">OVERVIEW</span><h3>بارودۆخی ئۆفیس</h3></div><span className="muted">داتای ڕاستەقینە دوای پەیوەستکردنی سەرچاوەکان دەردەکەوێت</span></div>
+        <div className="stats-grid">
+          <div className="stat-card"><div className="stat-icon purple"><Bot size={19}/></div><span>ئەجێنتی چالاک</span><strong>{enabledCount}<small> / {agents.length}</small></strong><div className="stat-foot">کۆنترۆڵی لە بەشی ئەجێنتەکان</div></div>
+          <div className="stat-card"><div className="stat-icon teal"><AudioLines size={19}/></div><span>یاریدەدەری دەنگ</span><strong className="word-stat">KurdishTTS</strong><div className="stat-foot">پێویستی بە API key هەیە</div></div>
+          <div className="stat-card"><div className="stat-icon amber"><Globe2 size={19}/></div><span>سەرچاوەی هەواڵ</span><strong className="word-stat">پێویستە</strong><div className="stat-foot">هێشتا پەیوەست نەکراوە</div></div>
+          <div className="stat-card"><div className="stat-icon green"><CalendarClock size={19}/></div><span>خشتەی کار</span><strong className="word-stat">پلانی داهاتوو</strong><div className="stat-foot">پاش زیادکردنی داتابەیس</div></div>
+        </div>
+
+        <section id="agents" className="content-section"><div className="section-heading"><div><span className="eyebrow">SPECIALIZED AI TEAM</span><h3>ئەجێنتە زیرەکەکان</h3></div><span className="count-pill">{enabledCount} چالاک</span></div><div className="agents-grid">{agents.map(agent => { const Icon = agent.icon; return <article className="agent-card" key={agent.id}><div className="agent-top"><div className={`agent-icon ${agent.color}`}><Icon size={21}/></div><button className={`switch ${agent.enabled ? "on" : ""}`} onClick={() => toggleAgent(agent.id)} aria-label={agent.enabled ? "ناچالاککردن" : "چالاککردن"}><i/></button></div><h4>{agent.name}</h4><p>{agent.role}</p><div className="agent-bottom"><span className={agent.enabled ? "status-ready" : "status-off"}><i/>{agent.status}</span><ChevronLeft size={16}/></div></article>; })}</div></section>
+
+        <section id="assistant" className="content-section assistant-section"><div className="section-heading"><div><span className="eyebrow">ASK YOUR OFFICE</span><h3>گفتوگۆ لەگەڵ ئۆفیس</h3></div><span className="ai-chip"><Sparkles size={13}/> Gemini API</span></div><div className="chat-panel"><div className="chat-welcome"><div className="chat-orb"><Bot size={25}/></div><div><b>سڵاو! چ دەتوانم بۆت بکەم؟</b><p>پرسیارەکەت بنووسە، بە کوردی وەڵامت دەدەمەوە.</p></div></div><div className="prompt-row">{quickPrompts.map(prompt => <button key={prompt} onClick={() => { setMessage(prompt); askAI(prompt); }}>{prompt}<ArrowUpLeft size={13}/></button>)}</div><form className="chat-input" onSubmit={e => { e.preventDefault(); askAI(); }}><input value={message} onChange={e => setMessage(e.target.value)} placeholder="پرسیارەکەت لێرە بنووسە..." aria-label="پرسیار"/><button disabled={busy || !message.trim()} aria-label="ناردن">{busy ? <span className="spinner"/> : <Send size={18}/>}</button></form>{notice && <div className="notice"><X size={15}/>{notice}</div>}{answer && <div className="answer-box"><div className="answer-head"><span><Sparkles size={15}/> وەڵامی ئۆفیس</span><button onClick={() => speak(answer)} disabled={speaking}><Volume2 size={16}/>{speaking ? "دەنگ دروست دەکرێت..." : "بیخوێنەوە"}</button></div><p>{answer}</p></div>}</div></section>
+
+        <div className="two-column"><section id="voice" className="feature-card voice-card"><div className="feature-icon"><Mic size={20}/></div><span className="eyebrow">KURDISH VOICE</span><h3>بە دەنگ قسە بکە</h3><p>وەڵامەکانی ئۆفیس بە دەنگی سۆرانی گوێ لێ بگرە. بۆ دەستپێکردن کلیلی TTS زیاد بکە.</p><button className="outline-button" onClick={() => speak("سڵاو، بەخێربێیت بۆ ئۆفیسی زیرەکی کوردی. چ خزمەتێکت پێشکەش بکەم؟")}><Play size={15}/> تاقیکردنەوەی دەنگ</button></section>
+          <section id="market" className="feature-card market-card"><div className="feature-icon gold-icon"><TrendingUp size={20}/></div><span className="eyebrow">MARKET INTELLIGENCE</span><h3>زێڕ، دۆلار و دراو</h3><p>ئەم بەشە ئامادەیە بۆ پەیوەستکردن بە سەرچاوەی نرخ. هیچ نرخی ساختە پیشان نادرێت.</p><div className="coming-label">لە قۆناغی داهاتوو <ArrowUpLeft size={13}/></div></section></div>
+
+        <section id="ideas" className="content-section idea-strip"><div className="idea-icon"><Lightbulb size={22}/></div><div><span className="eyebrow">NEXT STEP</span><h3>بیرۆکەیەک لە بیرت نەچێت</h3><p>ئەجێنتی بازرگانی دەتوانێت پلانی هەفتانە و بیرۆکەی نوێ بۆ پڕۆژەکانت ئامادە بکات.</p></div><a href="#assistant"><ArrowUpLeft size={18}/></a></section>
+        <section id="video" className="video-note"><Video size={18}/><span><b>وەرگێڕی ڤیدیۆ</b> — بەشی ژێرنووسی کوردی بۆ ڤیدیۆکان لە پلانی پەرەپێدانی داهاتوودایە.</span></section>
+        <footer>© 2026 Kurdish AI Office ULTRA <span>دروستکراوە بە خۆشەویستی بۆ زمانی کوردی</span></footer>
+      </section>
+    </main>
+  );
+}
