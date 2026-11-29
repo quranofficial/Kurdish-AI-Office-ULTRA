@@ -134,6 +134,13 @@ export default function Home() {
         <section id="ideas" className="content-section idea-strip"><div className="idea-icon"><Lightbulb size={22}/></div><div><span className="eyebrow">NEXT STEP</span><h3>بیرۆکەیەک لە بیرت نەچێت</h3><p>ئەجێنتی بازرگانی دەتوانێت پلانی هەفتانە و بیرۆکەی نوێ بۆ پڕۆژەکانت ئامادە بکات.</p></div><a href="#assistant"><ArrowUpLeft size={18}/></a></section>
         <section id="video" className="video-note"><Video size={18}/><span><b>وەرگێڕی ڤیدیۆ</b> — بەشی ژێرنووسی کوردی بۆ ڤیدیۆکان لە پلانی پەرەپێدانی داهاتوودایە.</span></section>
         <footer>© 2026 Kurdish AI Office ULTRA <span>دروستکراوە بە خۆشەویستی بۆ زمانی کوردی</span></footer>
+        <nav className="mobile-nav" aria-label="ناوەڕۆکی سەرەکی">
+          <a href="#" aria-label="سەرەتا"><Activity size={19}/><span>سەرەتا</span></a>
+          <a href="#agents" aria-label="ئەجێنتەکان"><Bot size={19}/><span>ئەجێنت</span></a>
+          <a href="#assistant" aria-label="گفتوگۆ"><MessageCircle size={19}/><span>گفتوگۆ</span></a>
+          <a href="#market" aria-label="بازاڕ"><Wallet size={19}/><span>بازاڕ</span></a>
+          <a href="#video" aria-label="ئامرازەکان"><Workflow size={19}/><span>ئامراز</span></a>
+        </nav>
       </section>
     </main>
   );
