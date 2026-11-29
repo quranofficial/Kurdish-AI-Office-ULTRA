@@ -116,14 +116,14 @@ export default function LiveWorkflows() {
           {market && <><div className="market-results">{market.results.map(item => <div key={item.key}><span>{item.label}</span><b>{item.ok ? formatPrice(item.value) : "بەردەست نییە"}</b><small>{item.created_at || "کاتی سەرچاوە نییە"}</small></div>)}</div><small className="tool-foot">{market.note} · سەرچاوە: {market.provider}</small></>}
         </article>
         <article className="live-tool-card">
-          <div className="live-tool-title"><Share2/><div><b>بەڕێوەبردنی سۆشیال</b><small>Upload-Post API</small></div></div>
+          <div className="live-tool-title"><Share2/><div><b>بەڕێوەبردنی سۆشیال</b><small>Telegram Bot API · Upload-Post</small></div></div>
           <form onSubmit={publishSocial}>
-            <textarea value={post} onChange={e => setPost(e.target.value)} maxLength={5000} rows={4} placeholder="دەقی پۆستەکەت بنووسە..." required/>
+            <textarea value={post} onChange={e => setPost(e.target.value)} maxLength={4096} rows={4} placeholder="دەقی پۆستەکەت بنووسە..." required/>
             <div className="platform-list">{["telegram"].map(p => <label key={p}><input type="checkbox" checked={platforms.includes(p)} onChange={() => togglePlatform(p)}/>{p}</label>)}</div>
             <button className="outline-button" disabled={socialBusy || !post.trim() || platforms.length === 0}>{socialBusy ? "دەنێردرێت..." : <><Send size={15}/> بڵاوکردنەوە</>}</button>
           </form>
           {socialResult && <p className="tool-foot">{socialResult}</p>}
-          <small className="tool-foot">پێویستی بە API Key و پڕۆفایلی Upload-Post و هەژماری پەیوەستکراوە.</small>
+          <small className="tool-foot">بۆ ڕێگای خۆڕایی TELEGRAM_BOT_TOKEN و TELEGRAM_CHAT_ID پێویستە؛ Upload-Post هەروەها وەک ڕێگای جێگرەوە کار دەکات.</small>
         </article>
         <article className="live-tool-card" id="video">
           <div className="live-tool-title"><Video/><div><b>شیکردنەوەی ڤیدیۆ</b><small>Gemini Video Understanding</small></div></div>
