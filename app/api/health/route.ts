@@ -14,12 +14,13 @@ export async function GET() {
     videoTranscription: Boolean(process.env.VIDEO_TRANSCRIPTION_API_KEY)
   };
 
-  const coreReady = services.gemini && services.kurdishTts;
+  const coreReady = services.gemini;
 
   return NextResponse.json({
     app: "Kurdish AI Office ULTRA",
-    status: coreReady ? "core_ready" : "needs_configuration",
+    status: coreReady ? "configured" : "needs_configuration",
     coreReady,
+    ttsConfigured: services.kurdishTts,
     checkedAt: new Date().toISOString(),
     services,
     note: "Only configuration presence is checked. Provider credentials and live integrations are not tested by this endpoint."
