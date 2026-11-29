@@ -26,6 +26,7 @@ A new project built for a practical, low-cost Kurdish AI office. The first miles
 - `UPLOAD_POST_API_KEY`: optional server-only Upload-Post API key for social publishing.
 - `UPLOAD_POST_PROFILE`: Upload-Post profile username with social accounts already connected.
 - `UPLOAD_POST_FACEBOOK_PAGE_ID`: required only when publishing text posts to a Facebook Page.
+- `SOCIAL_ADMIN_USER_ID`: Supabase Auth user UUID allowed to publish through the office-owned social profile.
 - `NEXT_PUBLIC_SUPABASE_URL`: Supabase project URL.
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: browser-safe Supabase publishable key. Never use a secret/service-role key here.
 
@@ -66,4 +67,4 @@ Features not yet connected are clearly marked as planned; the dashboard does not
 - The in-memory rate limiter is best-effort per server instance, not a global Vercel quota. Use a shared Redis/Upstash limiter for hard cross-instance enforcement.
 - Configure `GEMINI_API_KEY` and `KURDISH_TTS_API_KEY` in Vercel Project Settings → Environment Variables. Never expose either key with a `NEXT_PUBLIC_` prefix.
 - Supabase schema is prepared in `supabase/schema.sql`, but it has not been applied. The Supabase schema enables row-level security and owner-only policies for profiles, conversations, messages, agent preferences, tasks and documents. The browser uses only the publishable key. Use only the publishable key in browser code; never expose a Supabase secret/service-role key.
-- News uses Gemini Google Search grounding. Market quotes use Dinarlive (free, no API key; provider returns its own quote value and timestamp, and the app does not assume gram/mithqal units). Video analysis uses Gemini inline video input and is currently limited to 20 MB per clip. Social publishing uses Upload-Post and requires `UPLOAD_POST_API_KEY`, `UPLOAD_POST_PROFILE`, and connected social accounts; no account can be published to until the owner completes that setup.
+- News uses Gemini Google Search grounding. Market quotes use Dinarlive (free, no API key; provider returns its own quote value and timestamp, and the app does not assume gram/mithqal units). Video analysis uses Gemini inline video input and is currently limited to 20 MB per clip. Social publishing uses Upload-Post and requires `UPLOAD_POST_API_KEY`, `UPLOAD_POST_PROFILE`, `SOCIAL_ADMIN_USER_ID`, and connected social accounts. Publishing is restricted to the configured owner UUID; no account can be published to until the owner completes that setup.
