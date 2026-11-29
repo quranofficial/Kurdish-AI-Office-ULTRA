@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { agentCatalog } from "@/lib/agents";
+import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import type { User } from "@supabase/supabase-js";
 import {
   Activity, ArrowUpLeft, AudioLines, Bot, CalendarClock, ChevronLeft,
   CircleDollarSign, FileText, Globe2, Headphones, Lightbulb, MessageCircle,
@@ -30,8 +32,43 @@ const quickPrompts = ["پوختەیەک لە هەواڵە گرنگەکانی ئ�
 
 export default function Home() {
   const [agents, setAgents] = useState(initialAgents);
+  const [user, setUser] = useState<User | null>(null);
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authNotice, setAuthNotice] = useState("");
+  const [conversationId, setConversationId] = useState<string | null>(null);
   const [selectedAgent, setSelectedAgent] = useState("personal");
   const [agentsLoaded, setAgentsLoaded] = useState(false);
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => setUser(data.session?.user ?? null));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+      if (!session) setConversationId(null);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+  useEffect(() => {
+    if (!supabase || !user) return;
+    let active = true;
+    (async () => {
+      const { data: conversations } = await supabase
+        .from("conversations").select("id").eq("user_id", user.id)
+        .order("updated_at", { ascending: false }).limit(1);
+      const latestId = conversations?.[0]?.id;
+      if (!active || !latestId) return;
+      setConversationId(latestId);
+      const { data: history } = await supabase
+        .from("messages").select("role,content").eq("conversation_id", latestId)
+        .order("created_at", { ascending: true }).limit(40);
+      if (!active || !history) return;
+      const lastAssistant = [...history].reverse().find(item => item.role === "assistant");
+      if (lastAssistant?.content) setAnswer(lastAssistant.content);
+    })();
+    return () => { active = false; };
+  }, [user]);
   useEffect(() => {
     try {
       const saved = localStorage.getItem("kai-ultra-agents-v2");
@@ -62,6 +99,37 @@ export default function Home() {
   }, []);
   const activeAgent = agentCatalog.find(agent => agent.id === selectedAgent) ?? agentCatalog[11];
 
+  async function handleAuth(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || authBusy) return;
+    setAuthBusy(true); setAuthNotice("");
+    try {
+      if (authMode === "signup") {
+        const { data, error } = await supabase.auth.signUp({
+          email: authEmail.trim(), password: authPassword,
+          options: { emailRedirectTo: window.location.origin }
+        });
+        if (error) throw error;
+        if (data.session) setAuthNotice("هەژمارەکەت بە سەرکەوتوویی دروستکرا.");
+        else setAuthNotice("هەژمارەکەت دروستکرا؛ تکایە ئیمەیڵەکەت بپشکنە بۆ پشتڕاستکردنەوە.");
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: authEmail.trim(), password: authPassword
+        });
+        if (error) throw error;
+        setAuthNotice("بە سەرکەوتوویی چوویتە ژوورەوە.");
+      }
+    } catch (error) {
+      setAuthNotice(error instanceof Error ? error.message : "چوونەژوورەوە سەرکەوتوو نەبوو.");
+    } finally { setAuthBusy(false); }
+  }
+
+  async function signOut() {
+    if (!supabase) return;
+    const { error } = await supabase.auth.signOut();
+    setAuthNotice(error ? "چوونەدەرەوە سەرکەوتوو نەبوو." : "چوویتە دەرەوە.");
+  }
+
   async function askAI(text = message) {
     if (!text.trim() || busy) return;
     setBusy(true); setAnswer(""); setNotice("");
@@ -73,6 +141,27 @@ export default function Home() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "هەڵەیەک ڕوویدا");
       setAnswer(data.answer);
+      if (supabase && user) {
+        try {
+          let activeId = conversationId;
+          if (!activeId) {
+            const { data: conversation, error: conversationError } = await supabase
+              .from("conversations")
+              .insert({ user_id: user.id, title: text.slice(0, 80), agent_id: selectedAgent })
+              .select("id").single();
+            if (conversationError) throw conversationError;
+            activeId = conversation.id;
+            setConversationId(activeId);
+          }
+          const { error: saveError } = await supabase.from("messages").insert([
+            { conversation_id: activeId, user_id: user.id, role: "user", agent_id: selectedAgent, content: text },
+            { conversation_id: activeId, user_id: user.id, role: "assistant", agent_id: selectedAgent, content: data.answer }
+          ]);
+          if (saveError) throw saveError;
+        } catch {
+          setNotice("وەڵامی AI وەرگیرا، بەڵام پاشەکەوتکردنی مێژووی گفتوگۆ سەرکەوتوو نەبوو.");
+        }
+      }
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "پەیوەندی سەرکەوتوو نەبوو");
     } finally { setBusy(false); }
@@ -122,6 +211,22 @@ export default function Home() {
 
       <section className="main-area">
         <header className="topbar"><div><span className="eyebrow">KURDISH AI WORKSPACE</span><h1>بەخێربێیت بۆ ئۆفیسی زیرەک</h1><p>هەموو ئەرکەکانت لە یەک شوێنەوە بەڕێوەببە.</p></div><div className="top-actions"><span className="live-pill"><i/> {serviceStatus ? (serviceStatus.gemini ? "Gemini پشکنرا" : "پێویستی بە ڕێکخستن") : "پشکنین..."}</span><button className="icon-button" aria-label="ڕێکخستن"><Settings2 size={19}/></button><div className="avatar">K</div></div></header>
+
+        <section className="account-panel">
+          <div className="account-heading">
+            <div><span className="eyebrow">SECURE ACCOUNT</span><b>هەژماری تایبەتی ئۆفیس</b><small>{user ? user.email : "بچۆ ژوورەوە بۆ پاشەکەوتکردنی گفتوگۆ و بەکارهێنان لە ئامێرە جیاوازەکان."}</small></div>
+            {user ? <button type="button" className="account-action" onClick={signOut}>چوونەدەرەوە</button> : null}
+          </div>
+          {!user && isSupabaseConfigured && <form className="account-form" onSubmit={handleAuth}>
+            <input type="email" value={authEmail} onChange={e => setAuthEmail(e.target.value)} placeholder="ئیمەیڵ" autoComplete="email" required />
+            <input type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder="وشەی نهێنی (لانیکەم ٦ پیت)" minLength={6} autoComplete={authMode === "signup" ? "new-password" : "current-password"} required />
+            <button type="submit" disabled={authBusy}>{authBusy ? "چاوەڕێبە..." : authMode === "signup" ? "دروستکردنی هەژمار" : "چوونەژوورەوە"}</button>
+            <button type="button" className="account-mode" onClick={() => { setAuthMode(authMode === "signin" ? "signup" : "signin"); setAuthNotice(""); }}>{authMode === "signin" ? "هەژمارت نییە؟ دروستی بکە" : "هەژمارت هەیە؟ بچۆ ژوورەوە"}</button>
+          </form>}
+          {!isSupabaseConfigured && <small>پەیوەندی Supabase هێشتا ڕێکنەخراوە.</small>}
+          {authNotice && <p className="account-notice" role="status">{authNotice}</p>}
+          {user && <p className="account-notice">گفتوگۆکانت بە شێوەی پارێزراو لە هەژمارەکەت پاشەکەوت دەکرێن.</p>}
+        </section>
 
         <section className="hero">
           <div className="hero-copy"><div className="hero-tag"><Zap size={14}/> YOUR AI TEAM, IN SORANI</div><h2>کارەکانت زیرەکتر<br/><em>بەڕێوەببە.</em></h2><p>یاریدەدەری تایبەت بۆ هەواڵ، بازرگانی، دەنگ و داهێنان — بە زمانی خۆت.</p><a href="#assistant" className="primary-link">دەستپێکردنی گفتوگۆ <ArrowUpLeft size={17}/></a></div>
