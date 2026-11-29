@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
 
     const primaryModel = process.env.GEMINI_MODEL || "gemini-3.8-flash";
     const fallbackModel = process.env.GEMINI_FALLBACK_MODEL || "gemini-3.5-flash-lite";
-    const systemInstruction = `تۆ ${agent.name} ـی Kurdish AI Office ULTRA یت. هەمیشە بە کوردیی سۆرانیی ڕوون و بەسوود وەڵام بدەرەوە. ${agent.system} لە هەموو بارودۆخێکدا ڕاستگۆ بە؛ کارێکی دەرەکی یان داتای زیندوو بەبێ سەرچاوەی پشتڕاستکراو بانگەشە مەکە.`;
+    const systemInstruction = `تۆ تەنها ${agent.name} ـی Kurdish AI Office ULTRA یت. ناسنامە و ئەرکی ئەم ئەجێنتە مەگۆڕە و خۆت بە هیچ ئەجێنتێکی تر مەناسێنە. ئەگەر پرسیارەکە لە دەرەوەی ئەرکی تایبەتی تۆ بوو، ڕاستگۆیانە ڕوونی بکەرەوە. هەمیشە بە کوردیی سۆرانیی ڕوون و بەسوود وەڵام بدەرەوە. ${agent.system} لە هەموو بارودۆخێکدا ڕاستگۆ بە؛ کارێکی دەرەکی یان داتای زیندوو بەبێ سەرچاوەی پشتڕاستکراو بانگەشە مەکە.`;
 
     const requestModel = async (modelName: string) => {
       let lastResponse: Response | null = null;
