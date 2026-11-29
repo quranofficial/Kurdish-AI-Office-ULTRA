@@ -20,7 +20,7 @@ A new project built for a practical, low-cost Kurdish AI office. The first miles
 ## Environment variables
 - `GEMINI_API_KEY`: optional, enables AI chat.
 - `GEMINI_MODEL`: optional; defaults to `gemini-3.8-flash`.
-- `KURDISH_TTS_API_KEY`: optional TTS key from KurdishTTS Settings → API.
+- `KURDISH_TTS_API_KEY`: optional hosted TTS key; not required for the browser/device speech fallback.
 - `KURDISH_TTS_SPEAKER_ID`: optional; defaults to `sorani_85`.
 - `KURDISH_TTS_MODEL_VERSION`: optional; defaults to `v3`.
 - `UPLOAD_POST_API_KEY`: optional server-only Upload-Post API key for social publishing.
@@ -42,19 +42,19 @@ The server route `POST /api/tts` requires a valid signed-in Supabase access toke
 
 ## Current milestone
 
-The dashboard now lists 12 specialist roles. Their on/off switches are saved locally in the browser; this is not yet a shared account setting and does not mean each specialist has a separate backend workflow. Gemini chat and the initial KurdishTTS proxy have server routes, and both require valid provider keys and live API verification.
+The dashboard lists 12 specialist roles. Their on/off switches are saved locally in the browser; this is not yet a shared account setting and does not mean each specialist has a separate backend workflow. Gemini chat requires a Gemini API key. Speech playback uses the browser/device speech engine first and can run without a paid TTS key.
 
 - [x] Sorani RTL mobile dashboard
 - [x] 12 specialist agents in the workspace
 - [x] Agent enable/disable preferences saved in the current browser (localStorage)
 - [x] Gemini 3.8 Flash chat through the Interactions API
-- [x] KurdishTTS server-side speech route
+- [x] Free browser/device speech playback; optional KurdishTTS server-side route
 - [x] GitHub Actions build check
 - [x] Supabase email/password authentication and per-user conversation persistence (RLS schema)
 - [x] Grounded news search via Gemini Google Search with URL citations
 - [x] Live gold/currency quote lookup via Dinarlive API (provider unit/time are shown as returned)
-- [x] Video transcription and Sorani SRT translation for uploaded clips up to 20 MB
-- [x] Social publishing API route and multi-platform composer (requires Upload-Post API key/profile and connected accounts)
+- [x] Video transcription and Sorani SRT translation for uploaded clips up to 4 MB (serverless request-size limit)
+- [x] Telegram-only social publishing with direct Telegram Bot API (free) and optional Upload-Post fallback
 - [ ] Voice input streaming
 
 Features not yet connected are clearly marked as planned; the dashboard does not fabricate live prices, news, or connected social accounts.
@@ -65,6 +65,6 @@ Features not yet connected are clearly marked as planned; the dashboard does not
 - `GET /api/health` reports configuration presence only. It does not validate provider credentials or prove that a third-party service is reachable.
 - Chat and TTS APIs verify the Supabase access token against Supabase Auth before using provider keys. A user must sign in before making billable AI/TTS requests.
 - The in-memory rate limiter is best-effort per server instance, not a global Vercel quota. Use a shared Redis/Upstash limiter for hard cross-instance enforcement.
-- Configure `GEMINI_API_KEY` and `KURDISH_TTS_API_KEY` in Vercel Project Settings → Environment Variables. Never expose either key with a `NEXT_PUBLIC_` prefix.
+- Configure `GEMINI_API_KEY` in Vercel Project Settings → Environment Variables. `KURDISH_TTS_API_KEY` is optional; browser-native speech works without it. Never expose provider keys with a `NEXT_PUBLIC_` prefix.
 - Supabase schema is prepared in `supabase/schema.sql`, but it has not been applied. The Supabase schema enables row-level security and owner-only policies for profiles, conversations, messages, agent preferences, tasks and documents. The browser uses only the publishable key. Use only the publishable key in browser code; never expose a Supabase secret/service-role key.
-- News uses Gemini Google Search grounding. Market quotes use Dinarlive (free, no API key; provider returns its own quote value and timestamp, and the app does not assume gram/mithqal units). Video analysis uses Gemini inline video input and is currently limited to 4 MB per clip to fit serverless request limits. Social publishing uses Upload-Post and requires `UPLOAD_POST_API_KEY`, `UPLOAD_POST_PROFILE`, `SOCIAL_ADMIN_USER_ID`, and connected social accounts. Publishing is restricted to the configured owner UUID; no account can be published to until the owner completes that setup.
+- News uses Gemini Google Search grounding. Market quotes use Dinarlive (free, no API key; provider returns its own quote value and timestamp, and the app does not assume gram/mithqal units). Video analysis uses Gemini inline video input and is currently limited to 4 MB per clip to fit serverless request limits. Social publishing is restricted to Telegram and the configured owner UUID. The free direct path requires `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, and `SOCIAL_ADMIN_USER_ID`; the bot must be added to the destination and allowed to post. Upload-Post remains an optional fallback. No test post is sent automatically.
