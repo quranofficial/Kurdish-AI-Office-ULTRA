@@ -98,6 +98,14 @@ export default function Home() {
       .catch(() => { if (active) setServiceStatus(null); });
     return () => { active = false; };
   }, []);
+  useEffect(() => {
+    if (!agentsLoaded) return;
+    if (!agents.some(agent => agent.id === selectedAgent && agent.enabled)) {
+      const fallback = agents.find(agent => agent.enabled);
+      if (fallback) setSelectedAgent(fallback.id);
+    }
+  }, [agents, agentsLoaded, selectedAgent]);
+
   const activeAgent = agentCatalog.find(agent => agent.id === selectedAgent) ?? agentCatalog[11];
 
   async function handleAuth(event: React.FormEvent<HTMLFormElement>) {
@@ -206,6 +214,13 @@ export default function Home() {
   }
 
   function toggleAgent(id: string) {
+    const target = agents.find(agent => agent.id === id);
+    if (!target) return;
+    const willDisable = target.enabled;
+    if (willDisable && selectedAgent === id) {
+      const fallback = agents.find(agent => agent.id !== id && agent.enabled);
+      if (fallback) setSelectedAgent(fallback.id);
+    }
     setAgents(current => current.map(agent => agent.id === id ? { ...agent, enabled: !agent.enabled } : agent));
   }
 
