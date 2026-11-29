@@ -2,13 +2,13 @@
 
 **Mobile-first AI workspace in Sorani Kurdish.**
 
-A new project built for a practical, low-cost Kurdish AI office. The first milestone includes a responsive dashboard, configurable specialist agents, a Gemini chat API route, and a secure server-side KurdishTTS integration.
+A practical, free-first Kurdish AI office with a responsive dashboard, specialist agents, Gemini chat, device-native speech, live market quotes, and Telegram publishing.
 
 ## Stack
 - Next.js App Router + TypeScript
 - Responsive RTL Sorani Kurdish interface
 - Gemini 3.8 Flash through Google's Interactions API (server-side)
-- KurdishTTS API (server-side; API key never exposed to the browser)
+- Browser/device Speech Synthesis (free); optional hosted KurdishTTS
 - Deployable to Vercel free tier (usage and provider limits apply)
 
 ## Run locally
@@ -23,9 +23,10 @@ A new project built for a practical, low-cost Kurdish AI office. The first miles
 - `KURDISH_TTS_API_KEY`: optional hosted TTS key; not required for the browser/device speech fallback.
 - `KURDISH_TTS_SPEAKER_ID`: optional; defaults to `sorani_85`.
 - `KURDISH_TTS_MODEL_VERSION`: optional; defaults to `v3`.
-- `UPLOAD_POST_API_KEY`: optional server-only Upload-Post API key for social publishing.
-- `UPLOAD_POST_PROFILE`: Upload-Post profile username with social accounts already connected.
-- `UPLOAD_POST_FACEBOOK_PAGE_ID`: required only when publishing text posts to a Facebook Page.
+- `TELEGRAM_BOT_TOKEN`: optional server-only Telegram bot token for free direct Telegram publishing.
+- `TELEGRAM_CHAT_ID`: destination channel/group/user ID. Add the bot to the destination and grant permission to post.
+- `UPLOAD_POST_API_KEY`: optional Upload-Post fallback API key.
+- `UPLOAD_POST_PROFILE`: optional Upload-Post profile username.
 - `SOCIAL_ADMIN_USER_ID`: Supabase Auth user UUID allowed to publish through the office-owned social profile.
 - `NEXT_PUBLIC_SUPABASE_URL`: Supabase project URL.
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: browser-safe Supabase publishable key. Never use a secret/service-role key here.
