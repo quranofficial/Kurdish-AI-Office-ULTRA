@@ -1,8 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
+  const rate = checkRateLimit(request, "tts", 5);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "داواکاریی دەنگ زۆرە. تکایە کەمێک چاوەڕێ بکە." },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfter) } }
+    );
+  }
+
   const apiKey = process.env.KURDISH_TTS_API_KEY;
   if (!apiKey) {
     return NextResponse.json({ error: "کلیلی KurdishTTS دانەنراوە." }, { status: 503 });
