@@ -162,7 +162,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const citations = Array.isArray(data?.steps)
+    const citations: { title: string; url: string }[] = Array.isArray(data?.steps)
       ? data.steps
           .filter((step: { type?: string }) => step.type === "model_output")
           .flatMap((step: { content?: Array<{ annotations?: Array<{ type?: string; title?: string; url?: string }> }> }) =>
@@ -171,7 +171,7 @@ export async function POST(request: NextRequest) {
               .map(annotation => ({ title: annotation.title || "سەرچاوە", url: annotation.url! })))
           )
       : [];
-    const uniqueCitations = [...new Map(citations.map((item: { title: string; url: string }) => [item.url, item])).values()].slice(0, 8);
+    const uniqueCitations = Array.from(new Map<string, { title: string; url: string }>(citations.map(item => [item.url, item])).values()).slice(0, 8);
     const answerWithSources = uniqueCitations.length
       ? answer + "\\n\\nسەرچاوەکان:\\n" + uniqueCitations.map((item: { title: string; url: string }) => "- " + item.title + ": " + item.url).join("\\n")
       : answer;
