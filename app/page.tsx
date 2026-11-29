@@ -17,13 +17,13 @@ const initialAgents: Agent[] = [
   { id: "voice", name: "یاریدەدەری دەنگی", role: "قسەکردن بە سۆرانی", icon: AudioLines, color: "cyan", status: "KurdishTTS", enabled: true },
   { id: "strategy", name: "ستراتیژی بازرگانی", role: "پلانی گەشە و داهات", icon: TrendingUp, color: "green", status: "ئامادە", enabled: true },
   { id: "marketing", name: "مارکێتینگ", role: "ناوەڕۆک و ڕیکلام", icon: Sparkles, color: "pink", status: "ئامادە", enabled: true },
-  { id: "video", name: "وەرگێڕی ڤیدیۆ", role: "ژێرنووسی کوردی", icon: Video, color: "blue", status: "لە پلانی داهاتوو", enabled: false },
-  { id: "ceo", name: "بەڕێوەبەری CEO", role: "ڕێکخستنی ئەرک و بڕیاردان", icon: Crown, color: "violet", status: "پێویستی بە پەرەپێدان", enabled: false },
-  { id: "research", name: "توێژەری زیرەک", role: "توێژینەوە و بەراوردی زانیاری", icon: Search, color: "blue", status: "پێویستی بە سەرچاوە", enabled: false },
-  { id: "social", name: "بەڕێوەبەری سۆشیال", role: "پلانی پۆست و ناوەڕۆک", icon: Share2, color: "pink", status: "پێویستی بە OAuth", enabled: false },
-  { id: "automation", name: "ئۆتۆماتیککردنی ئەرک", role: "خشتە و بیرخستنەوە", icon: Workflow, color: "green", status: "پێویستی بە داتابەیس", enabled: false },
-  { id: "documents", name: "ستۆدیۆی بەڵگەنامە", role: "ڕاپۆرت و فایل و PDF", icon: FileText, color: "gold", status: "پێویستی بە پەرەپێدان", enabled: false },
-  { id: "personal", name: "یاریدەدەری کەسی", role: "یارمەتی و ڕێکخستنی کارەکان", icon: UserRound, color: "cyan", status: "پێویستی بە داتابەیس", enabled: false }
+  { id: "video", name: "وەرگێڕی ڤیدیۆ", role: "ژێرنووسی کوردی", icon: Video, color: "blue", status: "یاریدەدەری AI چالاک", enabled: true },
+  { id: "ceo", name: "بەڕێوەبەری CEO", role: "ڕێکخستنی ئەرک و بڕیاردان", icon: Crown, color: "violet", status: "یاریدەدەری AI چالاک", enabled: true },
+  { id: "research", name: "توێژەری زیرەک", role: "توێژینەوە و بەراوردی زانیاری", icon: Search, color: "blue", status: "یاریدەدەری AI چالاک", enabled: true },
+  { id: "social", name: "بەڕێوەبەری سۆشیال", role: "پلانی پۆست و ناوەڕۆک", icon: Share2, color: "pink", status: "یاریدەدەری AI چالاک", enabled: true },
+  { id: "automation", name: "ئۆتۆماتیککردنی ئەرک", role: "خشتە و بیرخستنەوە", icon: Workflow, color: "green", status: "یاریدەدەری AI چالاک", enabled: true },
+  { id: "documents", name: "ستۆدیۆی بەڵگەنامە", role: "ڕاپۆرت و فایل و PDF", icon: FileText, color: "gold", status: "یاریدەدەری AI چالاک", enabled: true },
+  { id: "personal", name: "یاریدەدەری کەسی", role: "یارمەتی و ڕێکخستنی کارەکان", icon: UserRound, color: "cyan", status: "یاریدەدەری AI چالاک", enabled: true }
 ];
 
 const quickPrompts = ["پوختەیەک لە هەواڵە گرنگەکانی ئەمڕۆ بدە", "چۆن بزنسێکی بچووک دەست پێ بکەم؟", "پلانی مارکێتینگ بۆ پەیجێکی نوێ دابنێ"];
@@ -34,7 +34,7 @@ export default function Home() {
   const [agentsLoaded, setAgentsLoaded] = useState(false);
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("kai-ultra-agents-v1");
+      const saved = localStorage.getItem("kai-ultra-agents-v2");
       if (saved) {
         const parsed = JSON.parse(saved) as { id: string; enabled: boolean }[];
         setAgents(current => current.map(agent => ({ ...agent, enabled: parsed.find(item => item.id === agent.id)?.enabled ?? agent.enabled })));
@@ -43,7 +43,7 @@ export default function Home() {
     setAgentsLoaded(true);
   }, []);
   useEffect(() => {
-    if (agentsLoaded) localStorage.setItem("kai-ultra-agents-v1", JSON.stringify(agents.map(({ id, enabled }) => ({ id, enabled }))));
+    if (agentsLoaded) localStorage.setItem("kai-ultra-agents-v2", JSON.stringify(agents.map(({ id, enabled }) => ({ id, enabled }))));
   }, [agents, agentsLoaded]);
   const [message, setMessage] = useState("");
   const [answer, setAnswer] = useState("");
@@ -131,7 +131,7 @@ export default function Home() {
         <div className="section-heading"><div><span className="eyebrow">OVERVIEW</span><h3>بارودۆخی ئۆفیس</h3></div><span className="muted">هەژمارکردنی ئەجێنتەکان لەسەر ئەم ئامێرە پارێزراوە</span></div>
         <div className="stats-grid">
           <div className="stat-card"><div className="stat-icon purple"><Bot size={19}/></div><span>ئەجێنتی چالاک</span><strong>{enabledCount}<small> / {agents.length}</small></strong><div className="stat-foot">کۆنترۆڵی لە بەشی ئەجێنتەکان</div></div>
-          <div className="stat-card"><div className="stat-icon teal"><AudioLines size={19}/></div><span>یاریدەدەری دەنگ</span><strong className="word-stat">KurdishTTS</strong><div className="stat-foot">پێویستی بە API key هەیە</div></div>
+          <div className="stat-card"><div className="stat-icon teal"><AudioLines size={19}/></div><span>یاریدەدەری دەنگ</span><strong className="word-stat">KurdishTTS</strong><div className="stat-foot">ئامادەیە بۆ خوێندنەوەی وەڵامەکان</div></div>
           <div className="stat-card"><div className="stat-icon amber"><Globe2 size={19}/></div><span>سەرچاوەی هەواڵ</span><strong className="word-stat">پێویستە</strong><div className="stat-foot">هێشتا پەیوەست نەکراوە</div></div>
           <div className="stat-card"><div className="stat-icon green"><CalendarClock size={19}/></div><span>خشتەی کار</span><strong className="word-stat">پلانی داهاتوو</strong><div className="stat-foot">پاش زیادکردنی داتابەیس</div></div>
         </div>
