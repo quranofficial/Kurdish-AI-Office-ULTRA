@@ -1,11 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
-  Activity, ArrowUpLeft, AudioLines, Bot, BriefcaseBusiness, CalendarClock,
-  Check, ChevronLeft, CircleDollarSign, Globe2, Headphones, Lightbulb,
-  MessageCircle, Mic, Newspaper, Play, Plus, Send, Settings2, ShieldCheck,
-  Sparkles, TrendingUp, Video, Volume2, Wallet, X, Zap
+  Activity, ArrowUpLeft, AudioLines, Bot, CalendarClock, ChevronLeft,
+  CircleDollarSign, FileText, Globe2, Headphones, Lightbulb, MessageCircle,
+  Mic, Newspaper, Play, Search, Send, Settings2, ShieldCheck, Share2,
+  Sparkles, TrendingUp, UserRound, Video, Volume2, Wallet, Workflow, Crown, X, Zap
 } from "lucide-react";
 
 type Agent = { id: string; name: string; role: string; icon: typeof Bot; color: string; status: string; enabled: boolean };
@@ -16,13 +16,33 @@ const initialAgents: Agent[] = [
   { id: "voice", name: "یاریدەدەری دەنگی", role: "قسەکردن بە سۆرانی", icon: AudioLines, color: "cyan", status: "KurdishTTS", enabled: true },
   { id: "strategy", name: "ستراتیژی بازرگانی", role: "پلانی گەشە و داهات", icon: TrendingUp, color: "green", status: "ئامادە", enabled: true },
   { id: "marketing", name: "مارکێتینگ", role: "ناوەڕۆک و ڕیکلام", icon: Sparkles, color: "pink", status: "ئامادە", enabled: true },
-  { id: "video", name: "وەرگێڕی ڤیدیۆ", role: "ژێرنووسی کوردی", icon: Video, color: "blue", status: "لە پلانی داهاتوو", enabled: false }
+  { id: "video", name: "وەرگێڕی ڤیدیۆ", role: "ژێرنووسی کوردی", icon: Video, color: "blue", status: "لە پلانی داهاتوو", enabled: false },
+  { id: "ceo", name: "بەڕێوەبەری CEO", role: "ڕێکخستنی ئەرک و بڕیاردان", icon: Crown, color: "violet", status: "پێویستی بە پەرەپێدان", enabled: false },
+  { id: "research", name: "توێژەری زیرەک", role: "توێژینەوە و بەراوردی زانیاری", icon: Search, color: "blue", status: "پێویستی بە سەرچاوە", enabled: false },
+  { id: "social", name: "بەڕێوەبەری سۆشیال", role: "پلانی پۆست و ناوەڕۆک", icon: Share2, color: "pink", status: "پێویستی بە OAuth", enabled: false },
+  { id: "automation", name: "ئۆتۆماتیککردنی ئەرک", role: "خشتە و بیرخستنەوە", icon: Workflow, color: "green", status: "پێویستی بە داتابەیس", enabled: false },
+  { id: "documents", name: "ستۆدیۆی بەڵگەنامە", role: "ڕاپۆرت و فایل و PDF", icon: FileText, color: "gold", status: "پێویستی بە پەرەپێدان", enabled: false },
+  { id: "personal", name: "یاریدەدەری کەسی", role: "یارمەتی و ڕێکخستنی کارەکان", icon: UserRound, color: "cyan", status: "پێویستی بە داتابەیس", enabled: false }
 ];
 
 const quickPrompts = ["پوختەیەک لە هەواڵە گرنگەکانی ئەمڕۆ بدە", "چۆن بزنسێکی بچووک دەست پێ بکەم؟", "پلانی مارکێتینگ بۆ پەیجێکی نوێ دابنێ"];
 
 export default function Home() {
   const [agents, setAgents] = useState(initialAgents);
+  const [agentsLoaded, setAgentsLoaded] = useState(false);
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("kai-ultra-agents-v1");
+      if (saved) {
+        const parsed = JSON.parse(saved) as { id: string; enabled: boolean }[];
+        setAgents(current => current.map(agent => ({ ...agent, enabled: parsed.find(item => item.id === agent.id)?.enabled ?? agent.enabled })));
+      }
+    } catch { /* Ignore invalid local preferences and keep defaults. */ }
+    setAgentsLoaded(true);
+  }, []);
+  useEffect(() => {
+    if (agentsLoaded) localStorage.setItem("kai-ultra-agents-v1", JSON.stringify(agents.map(({ id, enabled }) => ({ id, enabled }))));
+  }, [agents, agentsLoaded]);
   const [message, setMessage] = useState("");
   const [answer, setAnswer] = useState("");
   const [busy, setBusy] = useState(false);
@@ -60,7 +80,7 @@ export default function Home() {
       }
       const audio = new Audio(URL.createObjectURL(await response.blob()));
       audio.onended = () => { URL.revokeObjectURL(audio.src); setSpeaking(false); };
-      audio.onerror = () => setSpeaking(false);
+      audio.onerror = () => { URL.revokeObjectURL(audio.src); setSpeaking(false); };
       await audio.play();
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "هەڵەی دەنگ");
@@ -85,7 +105,7 @@ export default function Home() {
         <a className="nav-item" href="#market"><Wallet size={18}/> زێڕ و دراو</a>
         <a className="nav-item" href="#ideas"><Lightbulb size={18}/> بیرۆکە و ستراتیژی</a>
         <a className="nav-item" href="#video"><Video size={18}/> وەرگێڕی ڤیدیۆ</a>
-        <div className="sidebar-bottom"><div className="secure"><ShieldCheck size={17}/><span>پاراستنی کلیلەکان<br/><small>تەنها لە سێرڤەر</small></span></div><div className="version">نسخەی بنەڕەتی · 0.1.0</div></div>
+        <div className="sidebar-bottom"><div className="secure"><ShieldCheck size={17}/><span>پاراستنی کلیلەکان<br/><small>تەنها لە سێرڤەر</small></span></div><div className="version">نسخەی پەرەپێدان · 0.2.0</div></div>
       </aside>
 
       <section className="main-area">
@@ -96,7 +116,7 @@ export default function Home() {
           <div className="hero-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="core"><Sparkles size={42}/></div><div className="float-chip chip-a"><Newspaper size={16}/> هەواڵ</div><div className="float-chip chip-b"><AudioLines size={16}/> دەنگی سۆرانی</div><div className="float-chip chip-c"><TrendingUp size={16}/> ستراتیژی</div></div>
         </section>
 
-        <div className="section-heading"><div><span className="eyebrow">OVERVIEW</span><h3>بارودۆخی ئۆفیس</h3></div><span className="muted">داتای ڕاستەقینە دوای پەیوەستکردنی سەرچاوەکان دەردەکەوێت</span></div>
+        <div className="section-heading"><div><span className="eyebrow">OVERVIEW</span><h3>بارودۆخی ئۆفیس</h3></div><span className="muted">هەژمارکردنی ئەجێنتەکان لەسەر ئەم ئامێرە پارێزراوە</span></div>
         <div className="stats-grid">
           <div className="stat-card"><div className="stat-icon purple"><Bot size={19}/></div><span>ئەجێنتی چالاک</span><strong>{enabledCount}<small> / {agents.length}</small></strong><div className="stat-foot">کۆنترۆڵی لە بەشی ئەجێنتەکان</div></div>
           <div className="stat-card"><div className="stat-icon teal"><AudioLines size={19}/></div><span>یاریدەدەری دەنگ</span><strong className="word-stat">KurdishTTS</strong><div className="stat-foot">پێویستی بە API key هەیە</div></div>
