@@ -128,13 +128,13 @@ export default function LiveWorkflows() {
         <article className="live-tool-card" id="video">
           <div className="live-tool-title"><Video/><div><b>شیکردنەوەی ڤیدیۆ</b><small>Gemini Video Understanding</small></div></div>
           <form onSubmit={transcribeVideo}>
-            <label className="video-picker"><FileVideo size={18}/><span>{video ? video.name : "ڤیدیۆ هەڵبژێرە (تا ٤MB)"}</span><input type="file" accept="video/mp4,video/webm,video/quicktime,video/x-msvideo,video/mpeg" onChange={e => setVideo(e.target.files?.[0] || null)}/></label>
+            <label className="video-picker"><FileVideo size={18}/><span>{video ? video.name : "ڤیدیۆ هەڵبژێرە (تا ٤MB)"}</span><input type="file" accept="video/mp4,video/webm,video/quicktime,video/x-msvideo,video/mpeg,video/3gpp" onChange={e => { const selected = e.target.files?.[0] || null; if (selected && selected.size > 4 * 1024 * 1024) { setVideo(null); setVideoError("قەبارەی ڤیدیۆ دەبێت لە ٤MB کەمتر بێت."); e.target.value = ""; return; } setVideo(selected); setVideoError(""); }}/></label>
             <select value={videoMode} onChange={e => setVideoMode(e.target.value)}><option value="translation">وەرگێڕان بۆ سۆرانی + SRT</option><option value="transcript">دەرهێنانی دەقی ئەسڵی</option></select>
             <button className="outline-button" disabled={videoBusy || !video}>{videoBusy ? "ڤیدیۆکە شیدەکرێتەوە..." : "دەستپێکردنی شیکردنەوە"}</button>
           </form>
           {videoError && <p className="tool-error">{videoError}</p>}
           {videoOutput && <div className="live-result"><div className="video-output-actions"><button type="button" className="copy-output" onClick={() => navigator.clipboard?.writeText(videoOutput)}><Copy size={14}/> کۆپی</button><button type="button" className="copy-output" onClick={downloadVideoOutput}>داگرتنی {videoMode === "translation" ? "SRT" : "TXT"}</button></div>{videoOutput}</div>}
-          <small className="tool-foot">فۆرماتی MP4، WebM و MOV · سنووری ٤MB بۆ هەر ڤیدیۆیەک.</small>
+          <small className="tool-foot">فۆرماتی MP4، WebM، MOV، AVI و 3GP · سنووری ٤MB بۆ هەر ڤیدیۆیەک.</small>
         </article>
       </div>
     </section>
