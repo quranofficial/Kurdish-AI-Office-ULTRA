@@ -25,6 +25,7 @@ A new project built for a practical, low-cost Kurdish AI office. The first miles
 - `KURDISH_TTS_MODEL_VERSION`: optional; defaults to `v3`.
 - `UPLOAD_POST_API_KEY`: optional server-only Upload-Post API key for social publishing.
 - `UPLOAD_POST_PROFILE`: Upload-Post profile username with social accounts already connected.
+- `UPLOAD_POST_FACEBOOK_PAGE_ID`: required only when publishing text posts to a Facebook Page.
 - `NEXT_PUBLIC_SUPABASE_URL`: Supabase project URL.
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: browser-safe Supabase publishable key. Never use a secret/service-role key here.
 
