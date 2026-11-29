@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { Activity, Globe, Coins, Share2, Video, RefreshCw, Send, FileVideo, Copy } from "lucide-react";
+import { Globe, Coins, Share2, Video, RefreshCw, Send, FileVideo, Copy } from "lucide-react";
 
 type MarketItem = { key: string; label: string; value: number | null; created_at: string | null; ok: boolean };
 type MarketData = { provider: string; location: string; currency: string; note: string; checkedAt: string; results: MarketItem[] };
@@ -22,7 +22,7 @@ export default function LiveWorkflows() {
   const [news, setNews] = useState("");
   const [newsBusy, setNewsBusy] = useState(false);
   const [post, setPost] = useState("");
-  const [platforms, setPlatforms] = useState<string[]>(["facebook", "instagram"]);
+  const [platforms, setPlatforms] = useState<string[]>(["threads", "bluesky"]);
   const [socialBusy, setSocialBusy] = useState(false);
   const [socialResult, setSocialResult] = useState("");
   const [video, setVideo] = useState<File | null>(null);
@@ -64,7 +64,7 @@ export default function LiveWorkflows() {
       const headers = await authHeaders();
       const response = await fetch("/api/social/publish", {
         method: "POST", headers: { ...headers, "Content-Type": "application/json" },
-        body: JSON.stringify({ text: post, platforms, publish: true })
+        body: JSON.stringify({ text: post, platforms })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "بڵاوکردنەوە سەرکەوتوو نەبوو.");
@@ -110,7 +110,7 @@ export default function LiveWorkflows() {
           <div className="live-tool-title"><Share2/><div><b>بەڕێوەبردنی سۆشیال</b><small>Upload-Post API</small></div></div>
           <form onSubmit={publishSocial}>
             <textarea value={post} onChange={e => setPost(e.target.value)} maxLength={5000} rows={4} placeholder="دەقی پۆستەکەت بنووسە..." required/>
-            <div className="platform-list">{["facebook","instagram","threads","linkedin","x","bluesky","telegram"].map(p => <label key={p}><input type="checkbox" checked={platforms.includes(p)} onChange={() => togglePlatform(p)}/>{p}</label>)}</div>
+            <div className="platform-list">{["facebook","threads","linkedin","x","bluesky","telegram","discord","google_business"].map(p => <label key={p}><input type="checkbox" checked={platforms.includes(p)} onChange={() => togglePlatform(p)}/>{p}</label>)}</div>
             <button className="outline-button" disabled={socialBusy || !post.trim() || platforms.length === 0}>{socialBusy ? "دەنێردرێت..." : <><Send size={15}/> بڵاوکردنەوە</>}</button>
           </form>
           {socialResult && <p className="tool-foot">{socialResult}</p>}
