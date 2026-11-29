@@ -23,6 +23,8 @@ A new project built for a practical, low-cost Kurdish AI office. The first miles
 - `KURDISH_TTS_API_KEY`: optional TTS key from KurdishTTS Settings → API.
 - `KURDISH_TTS_SPEAKER_ID`: optional; defaults to `sorani_85`.
 - `KURDISH_TTS_MODEL_VERSION`: optional; defaults to `v3`.
+- `UPLOAD_POST_API_KEY`: optional server-only Upload-Post API key for social publishing.
+- `UPLOAD_POST_PROFILE`: Upload-Post profile username with social accounts already connected.
 - `NEXT_PUBLIC_SUPABASE_URL`: Supabase project URL.
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: browser-safe Supabase publishable key. Never use a secret/service-role key here.
 
@@ -47,9 +49,11 @@ The dashboard now lists 12 specialist roles. Their on/off switches are saved loc
 - [x] KurdishTTS server-side speech route
 - [x] GitHub Actions build check
 - [x] Supabase email/password authentication and per-user conversation persistence (RLS schema)
-- [ ] Live market/news data sources with attribution and timestamps
-- [ ] Voice input streaming and video subtitle workflow
-- [ ] Social network OAuth integrations and publishing permissions
+- [x] Grounded news search via Gemini Google Search with URL citations
+- [x] Live gold/currency quote lookup via Dinarlive API (provider unit/time are shown as returned)
+- [x] Video transcription and Sorani SRT translation for uploaded clips up to 20 MB
+- [x] Social publishing API route and multi-platform composer (requires Upload-Post API key/profile and connected accounts)
+- [ ] Voice input streaming
 
 Features not yet connected are clearly marked as planned; the dashboard does not fabricate live prices, news, or connected social accounts.
 
@@ -61,4 +65,4 @@ Features not yet connected are clearly marked as planned; the dashboard does not
 - The in-memory rate limiter is best-effort per server instance, not a global Vercel quota. Use a shared Redis/Upstash limiter for hard cross-instance enforcement.
 - Configure `GEMINI_API_KEY` and `KURDISH_TTS_API_KEY` in Vercel Project Settings → Environment Variables. Never expose either key with a `NEXT_PUBLIC_` prefix.
 - Supabase schema is prepared in `supabase/schema.sql`, but it has not been applied. The Supabase schema enables row-level security and owner-only policies for profiles, conversations, messages, agent preferences, tasks and documents. The browser uses only the publishable key. Use only the publishable key in browser code; never expose a Supabase secret/service-role key.
-- News feeds, live gold/currency prices, video transcription, scheduled automation, document file generation and social publishing still need their respective providers, storage/auth wiring and permission flows.
+- News uses Gemini Google Search grounding. Market quotes use Dinarlive (free, no API key; provider returns its own quote value and timestamp, and the app does not assume gram/mithqal units). Video analysis uses Gemini inline video input and is currently limited to 20 MB per clip. Social publishing uses Upload-Post and requires `UPLOAD_POST_API_KEY`, `UPLOAD_POST_PROFILE`, and connected social accounts; no account can be published to until the owner completes that setup.
