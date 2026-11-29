@@ -22,7 +22,7 @@ export default function LiveWorkflows() {
   const [news, setNews] = useState("");
   const [newsBusy, setNewsBusy] = useState(false);
   const [post, setPost] = useState("");
-  const [platforms, setPlatforms] = useState<string[]>(["threads", "bluesky"]);
+  const [platforms, setPlatforms] = useState<string[]>(["telegram"]);
   const [socialBusy, setSocialBusy] = useState(false);
   const [socialResult, setSocialResult] = useState("");
   const [video, setVideo] = useState<File | null>(null);
@@ -119,7 +119,7 @@ export default function LiveWorkflows() {
           <div className="live-tool-title"><Share2/><div><b>بەڕێوەبردنی سۆشیال</b><small>Upload-Post API</small></div></div>
           <form onSubmit={publishSocial}>
             <textarea value={post} onChange={e => setPost(e.target.value)} maxLength={5000} rows={4} placeholder="دەقی پۆستەکەت بنووسە..." required/>
-            <div className="platform-list">{["facebook","threads","linkedin","x","bluesky","telegram","discord","google_business"].map(p => <label key={p}><input type="checkbox" checked={platforms.includes(p)} onChange={() => togglePlatform(p)}/>{p}</label>)}</div>
+            <div className="platform-list">{["telegram"].map(p => <label key={p}><input type="checkbox" checked={platforms.includes(p)} onChange={() => togglePlatform(p)}/>{p}</label>)}</div>
             <button className="outline-button" disabled={socialBusy || !post.trim() || platforms.length === 0}>{socialBusy ? "دەنێردرێت..." : <><Send size={15}/> بڵاوکردنەوە</>}</button>
           </form>
           {socialResult && <p className="tool-foot">{socialResult}</p>}
