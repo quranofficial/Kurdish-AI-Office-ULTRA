@@ -173,7 +173,7 @@ export async function POST(request: NextRequest) {
       : [];
     const uniqueCitations = Array.from(new Map<string, { title: string; url: string }>(citations.map(item => [item.url, item])).values()).slice(0, 8);
     const answerWithSources = uniqueCitations.length
-      ? answer + "\\n\\nسەرچاوەکان:\\n" + uniqueCitations.map((item: { title: string; url: string }) => "- " + item.title + ": " + item.url).join("\\n")
+      ? answer + "\n\nسەرچاوەکان:\n" + uniqueCitations.map((item: { title: string; url: string }) => "- " + item.title + ": " + item.url).join("\n")
       : answer;
 
     return NextResponse.json({
