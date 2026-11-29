@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { agentCatalog } from "@/lib/agents";
+import LiveWorkflows from "@/components/LiveWorkflows";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import type { User } from "@supabase/supabase-js";
 import {
@@ -287,10 +288,11 @@ export default function Home() {
         <section id="assistant" className="content-section assistant-section"><div className="section-heading"><div><span className="eyebrow">ASK YOUR OFFICE</span><h3>گفتوگۆ لەگەڵ ئۆفیس</h3></div><span className="ai-chip"><Sparkles size={13}/> Gemini API</span></div><div className="chat-panel"><div className="chat-welcome"><div className="chat-orb"><Bot size={25}/></div><div><b>سڵاو! چ دەتوانم بۆت بکەم؟</b><p>پرسیارەکەت بنووسە؛ ئەجێنتی ئێستا: {activeAgent.name}.</p></div></div><div className="prompt-row">{quickPrompts.map(prompt => <button key={prompt} onClick={() => { setMessage(prompt); askAI(prompt); }}>{prompt}<ArrowUpLeft size={13}/></button>)}</div><form className="chat-input" onSubmit={e => { e.preventDefault(); askAI(); }}><input value={message} onChange={e => setMessage(e.target.value)} placeholder="پرسیارەکەت لێرە بنووسە..." aria-label="پرسیار"/><button disabled={busy || !message.trim()} aria-label="ناردن">{busy ? <span className="spinner"/> : <Send size={18}/>}</button></form>{notice && <div className="notice"><X size={15}/>{notice}</div>}{answer && <div className="answer-box"><div className="answer-head"><span><Sparkles size={15}/> وەڵامی {answerAgentName || activeAgent.name}</span><button onClick={() => speak(answer)} disabled={speaking}><Volume2 size={16}/>{speaking ? "دەنگ دروست دەکرێت..." : "بیخوێنەوە"}</button></div><p>{answer}</p></div>}</div></section>
 
         <div className="two-column"><section id="voice" className="feature-card voice-card"><div className="feature-icon"><Mic size={20}/></div><span className="eyebrow">KURDISH VOICE</span><h3>بە دەنگ قسە بکە</h3><p>وەڵامەکانی ئۆفیس بە دەنگی سۆرانی گوێ لێ بگرە. بۆ دەستپێکردن کلیلی TTS زیاد بکە.</p><button className="outline-button" onClick={() => speak("سڵاو، بەخێربێیت بۆ ئۆفیسی زیرەکی کوردی. چ خزمەتێکت پێشکەش بکەم؟")}><Play size={15}/> تاقیکردنەوەی دەنگ</button></section>
-          <section id="market" className="feature-card market-card"><div className="feature-icon gold-icon"><TrendingUp size={20}/></div><span className="eyebrow">MARKET INTELLIGENCE</span><h3>زێڕ، دۆلار و دراو</h3><p>ئەم بەشە ئامادەیە بۆ پەیوەستکردن بە سەرچاوەی نرخ. هیچ نرخی ساختە پیشان نادرێت.</p><div className="coming-label">لە قۆناغی داهاتوو <ArrowUpLeft size={13}/></div></section></div>
+          <section className="feature-card market-card"><div className="feature-icon gold-icon"><TrendingUp size={20}/></div><span className="eyebrow">MARKET INTELLIGENCE</span><h3>زێڕ، دۆلار و دراو</h3><p>نرخە ڕاستەوخۆکان لە بەشی ئامرازە زیندووەکان ببینە.</p><a className="coming-label" href="#market">کردنەوەی بازاڕ <ArrowUpLeft size={13}/></a></section></div>
 
+        <LiveWorkflows />
         <section id="ideas" className="content-section idea-strip"><div className="idea-icon"><Lightbulb size={22}/></div><div><span className="eyebrow">NEXT STEP</span><h3>بیرۆکەیەک لە بیرت نەچێت</h3><p>ئەجێنتی بازرگانی دەتوانێت پلانی هەفتانە و بیرۆکەی نوێ بۆ پڕۆژەکانت ئامادە بکات.</p></div><a href="#assistant"><ArrowUpLeft size={18}/></a></section>
-        <section id="video" className="video-note"><Video size={18}/><span><b>وەرگێڕی ڤیدیۆ</b> — بەشی ژێرنووسی کوردی بۆ ڤیدیۆکان لە پلانی پەرەپێدانی داهاتوودایە.</span></section>
+        
         <footer>© 2026 Kurdish AI Office ULTRA <span>دروستکراوە بە خۆشەویستی بۆ زمانی کوردی</span></footer>
         <nav className="mobile-nav" aria-label="ناوەڕۆکی سەرەکی">
           <a href="#" aria-label="سەرەتا"><Activity size={19}/><span>سەرەتا</span></a>
