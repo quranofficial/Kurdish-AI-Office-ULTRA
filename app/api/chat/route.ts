@@ -1,9 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAgent } from "@/lib/agents";
+import { agentCatalog, getAgent } from "@/lib/agents";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
+  const rate = checkRateLimit(request, "chat", 8);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "ژمارەی داواکارییەکان زۆرە. تکایە چاوەڕێی چەند چرکەیەک بکە." },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfter) } }
+    );
+  }
+
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return NextResponse.json(
@@ -13,9 +22,23 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const body = await request.json();
-    const message = typeof body.message === "string" ? body.message.trim() : "";
-    const agent = getAgent(body.agentId);
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: "فۆرماتی داواکاری دروست نییە." }, { status: 400 });
+    }
+
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ error: "ناوەڕۆکی داواکاری دروست نییە." }, { status: 400 });
+    }
+
+    const payload = body as { message?: unknown; agentId?: unknown };
+    const message = typeof payload.message === "string" ? payload.message.trim() : "";
+    if (typeof payload.agentId !== "string" || !agentCatalog.some((item) => item.id === payload.agentId)) {
+      return NextResponse.json({ error: "ئەجێنتی هەڵبژێردراو نەناسراوە." }, { status: 400 });
+    }
+    const agent = getAgent(payload.agentId);
 
     if (!message || message.length > 4000) {
       return NextResponse.json(
