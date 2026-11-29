@@ -189,27 +189,49 @@ export default function Home() {
     if (!text.trim() || speaking) return;
     setSpeaking(true); setNotice("");
     try {
-      if (!supabase) throw new Error("پەیوەندی هەژمار ڕێکنەخراوە.");
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) throw new Error("بۆ بەکارهێنانی دەنگ تکایە بچۆ ژوورەوە.");
-      const response = await fetch("/api/tts", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`
-        },
-        body: JSON.stringify({ text: text.slice(0, 500) })
-      });
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || "دروستکردنی دەنگ سەرکەوتوو نەبوو");
+      // Prefer the free speech engine built into the user's browser/device.
+      // Kurdish voice availability depends on the installed Android/browser voices.
+      if ("speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined") {
+        await new Promise<void>((resolve, reject) => {
+          window.speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(text.slice(0, 500));
+          const voices = window.speechSynthesis.getVoices();
+          const preferred = voices.find(voice => voice.lang.toLowerCase().startsWith("ku"))
+            || voices.find(voice => voice.lang.toLowerCase() === "ar-iq")
+            || voices.find(voice => voice.lang.toLowerCase().startsWith("fa"));
+          if (preferred) utterance.voice = preferred;
+          utterance.lang = preferred?.lang || "ku-IQ";
+          utterance.onend = () => resolve();
+          utterance.onerror = () => reject(new Error("دەنگی ناوخۆی مۆبایل نەیتوانی دەقەکە بخوێنێتەوە."));
+          window.speechSynthesis.speak(utterance);
+        });
+        return;
       }
-      const audio = new Audio(URL.createObjectURL(await response.blob()));
-      audio.onended = () => { URL.revokeObjectURL(audio.src); setSpeaking(false); };
-      audio.onerror = () => { URL.revokeObjectURL(audio.src); setSpeaking(false); };
-      await audio.play();
+
+      // Optional paid/provider TTS remains available only when explicitly configured.
+      if (serviceStatus?.kurdishTts && supabase) {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session?.access_token) throw new Error("تکایە بچۆ ژوورەوە.");
+        const response = await fetch("/api/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+          body: JSON.stringify({ text: text.slice(0, 500) })
+        });
+        if (!response.ok) throw new Error("خزمەتگوزاریی دەنگ بەردەست نییە.");
+        const audioUrl = URL.createObjectURL(await response.blob());
+        const audio = new Audio(audioUrl);
+        await new Promise<void>((resolve, reject) => {
+          audio.onended = () => resolve();
+          audio.onerror = () => reject(new Error("فایلی دەنگ نەخوێندرایەوە."));
+          audio.play().catch(reject);
+        });
+        URL.revokeObjectURL(audioUrl);
+        return;
+      }
+      throw new Error("ئەم وێبگەڕە پشتگیریی خوێندنەوەی دەنگ ناکات. Chrome یان وێبگەڕێکی نوێتر تاقی بکەرەوە.");
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "هەڵەی دەنگ");
+      setNotice(error instanceof Error ? error.message : "هەڵەی دەنگ.");
+    } finally {
       setSpeaking(false);
     }
   }
