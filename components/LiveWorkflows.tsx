@@ -88,6 +88,15 @@ export default function LiveWorkflows() {
   }
 
   const togglePlatform = (value: string) => setPlatforms(current => current.includes(value) ? current.filter(x => x !== value) : [...current, value]);
+  function downloadVideoOutput() {
+    if (!videoOutput) return;
+    const extension = videoMode === "translation" ? "srt" : "txt";
+    const blob = new Blob([videoOutput], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url; link.download = "kurdish-video-subtitles." + extension; link.click();
+    URL.revokeObjectURL(url);
+  }
   const formatPrice = (value: number | null) => value === null ? "بەردەست نییە" : new Intl.NumberFormat("en-US").format(value) + " IQD";
 
   return (
@@ -124,7 +133,7 @@ export default function LiveWorkflows() {
             <button className="outline-button" disabled={videoBusy || !video}>{videoBusy ? "ڤیدیۆکە شیدەکرێتەوە..." : "دەستپێکردنی شیکردنەوە"}</button>
           </form>
           {videoError && <p className="tool-error">{videoError}</p>}
-          {videoOutput && <div className="live-result"><button type="button" className="copy-output" onClick={() => navigator.clipboard?.writeText(videoOutput)}><Copy size={14}/> کۆپی</button>{videoOutput}</div>}
+          {videoOutput && <div className="live-result"><div className="video-output-actions"><button type="button" className="copy-output" onClick={() => navigator.clipboard?.writeText(videoOutput)}><Copy size={14}/> کۆپی</button><button type="button" className="copy-output" onClick={downloadVideoOutput}>داگرتنی {videoMode === "translation" ? "SRT" : "TXT"}</button></div>{videoOutput}</div>}
           <small className="tool-foot">فۆرماتی MP4، WebM و MOV · سنووری ٤MB بۆ هەر ڤیدیۆیەک.</small>
         </article>
       </div>
