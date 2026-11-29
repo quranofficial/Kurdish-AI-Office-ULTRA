@@ -50,7 +50,16 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [notice, setNotice] = useState("");
+  const [serviceStatus, setServiceStatus] = useState<Record<string, boolean> | null>(null);
   const enabledCount = useMemo(() => agents.filter(a => a.enabled).length, [agents]);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/health", { cache: "no-store" })
+      .then(response => response.ok ? response.json() : Promise.reject(new Error("health check failed")))
+      .then(data => { if (active) setServiceStatus(data.services ?? null); })
+      .catch(() => { if (active) setServiceStatus(null); });
+    return () => { active = false; };
+  }, []);
   const activeAgent = agentCatalog.find(agent => agent.id === selectedAgent) ?? agentCatalog[11];
 
   async function askAI(text = message) {
@@ -112,7 +121,7 @@ export default function Home() {
       </aside>
 
       <section className="main-area">
-        <header className="topbar"><div><span className="eyebrow">KURDISH AI WORKSPACE</span><h1>بەخێربێیت بۆ ئۆفیسی زیرەک</h1><p>هەموو ئەرکەکانت لە یەک شوێنەوە بەڕێوەببە.</p></div><div className="top-actions"><span className="live-pill"><i/> سیستەم ئامادەیە</span><button className="icon-button" aria-label="ڕێکخستن"><Settings2 size={19}/></button><div className="avatar">K</div></div></header>
+        <header className="topbar"><div><span className="eyebrow">KURDISH AI WORKSPACE</span><h1>بەخێربێیت بۆ ئۆفیسی زیرەک</h1><p>هەموو ئەرکەکانت لە یەک شوێنەوە بەڕێوەببە.</p></div><div className="top-actions"><span className="live-pill"><i/> {serviceStatus ? (serviceStatus.gemini ? "Gemini پشکنرا" : "پێویستی بە ڕێکخستن") : "پشکنین..."}</span><button className="icon-button" aria-label="ڕێکخستن"><Settings2 size={19}/></button><div className="avatar">K</div></div></header>
 
         <section className="hero">
           <div className="hero-copy"><div className="hero-tag"><Zap size={14}/> YOUR AI TEAM, IN SORANI</div><h2>کارەکانت زیرەکتر<br/><em>بەڕێوەببە.</em></h2><p>یاریدەدەری تایبەت بۆ هەواڵ، بازرگانی، دەنگ و داهێنان — بە زمانی خۆت.</p><a href="#assistant" className="primary-link">دەستپێکردنی گفتوگۆ <ArrowUpLeft size={17}/></a></div>
@@ -126,6 +135,16 @@ export default function Home() {
           <div className="stat-card"><div className="stat-icon amber"><Globe2 size={19}/></div><span>سەرچاوەی هەواڵ</span><strong className="word-stat">پێویستە</strong><div className="stat-foot">هێشتا پەیوەست نەکراوە</div></div>
           <div className="stat-card"><div className="stat-icon green"><CalendarClock size={19}/></div><span>خشتەی کار</span><strong className="word-stat">پلانی داهاتوو</strong><div className="stat-foot">پاش زیادکردنی داتابەیس</div></div>
         </div>
+
+        <section className="integration-strip" aria-label="بارودۆخی پەیوەندییەکان">
+          <div className="integration-heading"><span className="eyebrow">INTEGRATION STATUS</span><b>بارودۆخی پەیوەندییەکان</b></div>
+          <div className="integration-items">
+            {[{ key: "gemini", label: "Gemini AI" }, { key: "kurdishTts", label: "KurdishTTS" }, { key: "supabase", label: "Supabase" }, { key: "newsFeed", label: "هەواڵ" }, { key: "marketFeed", label: "بازاڕ" }, { key: "socialOAuth", label: "سۆشیال" }, { key: "videoTranscription", label: "ڤیدیۆ" }].map(item => {
+              const ready = serviceStatus?.[item.key] === true;
+              return <div className={`connection-pill ${ready ? "ready" : ""}`} key={item.key}><i /> <span>{item.label}</span><small>{serviceStatus ? (ready ? "ئامادە" : "پەیوەست نییە") : "پشکنین..."}</small></div>;
+            })}
+          </div>
+        </section>
 
         <section id="agents" className="content-section"><div className="section-heading"><div><span className="eyebrow">SPECIALIZED AI TEAM</span><h3>ئەجێنتە زیرەکەکان</h3></div><span className="count-pill">{enabledCount} چالاک</span></div><div className="agents-grid">{agents.map(agent => { const Icon = agent.icon; return <article className={`agent-card ${selectedAgent === agent.id ? "selected" : ""}`} key={agent.id}><div className="agent-top"><div className={`agent-icon ${agent.color}`}><Icon size={21}/></div><button className={`switch ${agent.enabled ? "on" : ""}`} onClick={event => { event.stopPropagation(); toggleAgent(agent.id); }} aria-label={agent.enabled ? "ناچالاککردن" : "چالاککردن"}><i/></button></div><h4>{agent.name}</h4><p>{agent.role}</p><div className="agent-bottom"><span className={agent.enabled ? "status-ready" : "status-off"}><i/>{agent.status}</span><button type="button" className="agent-select" onClick={() => setSelectedAgent(agent.id)}>{selectedAgent === agent.id ? "ئێستا هەڵبژێردراوە" : "هەڵبژێرە"}<ChevronLeft size={14}/></button></div></article>; })}</div></section>
 
