@@ -8,9 +8,9 @@ export async function GET() {
     gemini: Boolean(process.env.GEMINI_API_KEY),
     kurdishTts: Boolean(process.env.KURDISH_TTS_API_KEY),
     supabase: Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY),
-    newsFeed: Boolean(process.env.NEWS_API_URL),
-    marketFeed: Boolean(process.env.MARKET_API_URL),
-    socialOAuth: Boolean(process.env.SOCIAL_OAUTH_CLIENT_ID && process.env.SOCIAL_OAUTH_CLIENT_SECRET),
+    newsFeed: Boolean(process.env.GEMINI_API_KEY),
+    marketFeed: true,
+    socialOAuth: Boolean(process.env.UPLOAD_POST_API_KEY && process.env.UPLOAD_POST_PROFILE),
     videoTranscription: Boolean(process.env.VIDEO_TRANSCRIPTION_API_KEY)
   };
 
