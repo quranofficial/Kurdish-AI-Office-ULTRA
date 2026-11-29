@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "بۆ بەکارهێنانی یاریدەدەری AI تکایە بچۆ ژوورەوە." }, { status: 401 });
   }
 
-  const rate = checkRateLimit(request, "chat", 8);
+  const rate = checkRateLimit(request, "chat", 8, 60_000, user.id);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: "ژمارەی داواکارییەکان زۆرە. تکایە چاوەڕێی چەند چرکەیەک بکە." },
