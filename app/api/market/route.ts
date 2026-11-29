@@ -6,6 +6,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const locations = new Set(["erbil", "duhok", "sulaymaniah", "kirkuk", "baghdad"]);
+let marketCache: { location: string; expiresAt: number; payload: Record<string, unknown> } | null = null;
 const items = [
   { id: 2, key: "gold21", label: "زێڕی ٢١ عەیار" },
   { id: 3, key: "gold24", label: "زێڕی ٢٤ عەیار" },
@@ -18,11 +19,15 @@ const items = [
 export async function GET(request: NextRequest) {
   const user = await getAuthenticatedUser(request);
   if (!user) return NextResponse.json({ error: "تکایە بچۆ ژوورەوە." }, { status: 401 });
-  const rate = checkRateLimit(request, "market", 10, 60_000, user.id);
+  const rate = checkRateLimit(request, "market", 2, 60_000, user.id);
   if (!rate.allowed) return NextResponse.json({ error: "داواکاری زۆرە؛ کەمێک چاوەڕێ بکە." }, { status: 429 });
 
   const requested = (new URL(request.url).searchParams.get("location") || "erbil").toLowerCase();
   const location = locations.has(requested) ? requested : "erbil";
+  if (marketCache && marketCache.location === location && marketCache.expiresAt > Date.now()) {
+    return NextResponse.json(marketCache.payload, { headers: { "Cache-Control": "no-store", "X-Market-Cache": "HIT" } });
+  }
+
   const results = await Promise.all(items.map(async item => {
     try {
       const url = new URL("https://dinarlive.com/api/v2/get-price");
@@ -39,12 +44,14 @@ export async function GET(request: NextRequest) {
     }
   }));
 
-  return NextResponse.json({
+  const payload = {
     provider: "Dinarlive",
     location,
     currency: "IQD",
     note: "بەهای نیشاندراو هەمان بەهای API ـی سەرچاوەیە؛ یەکەی گرام/مثقال لە دۆکیومێنتی سەرچاوەدا دیاری نەکراوە، بۆیە لێرەدا یەکەی نادروست پێوە نالکێندرێت.",
     checkedAt: new Date().toISOString(),
     results
-  }, { headers: { "Cache-Control": "no-store" } });
+  };
+  marketCache = { location, expiresAt: Date.now() + 60_000, payload };
+  return NextResponse.json(payload, { headers: { "Cache-Control": "no-store", "X-Market-Cache": "MISS" } });
 }
