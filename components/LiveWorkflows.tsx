@@ -91,7 +91,7 @@ export default function LiveWorkflows() {
   const formatPrice = (value: number | null) => value === null ? "بەردەست نییە" : new Intl.NumberFormat("en-US").format(value) + " IQD";
 
   return (
-    <section className="live-workflows content-section" id="live-tools">
+    <section className="live-workflows content-section" id="market">
       <div className="section-heading"><div><span className="eyebrow">LIVE WORKSPACE</span><h3>ئامرازە زیندووەکان</h3></div><span className="muted">هەواڵ · بازاڕ · سۆشیال · ڤیدیۆ</span></div>
       <div className="live-tool-grid">
         <article className="live-tool-card">
@@ -116,7 +116,7 @@ export default function LiveWorkflows() {
           {socialResult && <p className="tool-foot">{socialResult}</p>}
           <small className="tool-foot">پێویستی بە API Key و پڕۆفایلی Upload-Post و هەژماری پەیوەستکراوە.</small>
         </article>
-        <article className="live-tool-card">
+        <article className="live-tool-card" id="video">
           <div className="live-tool-title"><Video/><div><b>شیکردنەوەی ڤیدیۆ</b><small>Gemini Video Understanding</small></div></div>
           <form onSubmit={transcribeVideo}>
             <label className="video-picker"><FileVideo size={18}/><span>{video ? video.name : "ڤیدیۆ هەڵبژێرە (تا ٢٠MB)"}</span><input type="file" accept="video/mp4,video/webm,video/quicktime,video/x-msvideo,video/mpeg" onChange={e => setVideo(e.target.files?.[0] || null)}/></label>
