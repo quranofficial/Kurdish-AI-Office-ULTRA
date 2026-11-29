@@ -15,12 +15,12 @@ import {
 type Agent = { id: string; name: string; role: string; icon: typeof Bot; color: string; status: string; enabled: boolean };
 
 const initialAgents: Agent[] = [
-  { id: "news", name: "هەواڵنامە", role: "هەواڵی کوردستان و جیهان", icon: Newspaper, color: "violet", status: "ئامادە", enabled: true },
-  { id: "gold", name: "شارەزای زێڕ و دراو", role: "نرخ و شیکردنەوەی بازاڕ", icon: CircleDollarSign, color: "gold", status: "چاوەڕێی سەرچاوە", enabled: true },
+  { id: "news", name: "هەواڵنامە", role: "هەواڵی کوردستان و جیهان", icon: Newspaper, color: "violet", status: "Google Search", enabled: true },
+  { id: "gold", name: "شارەزای زێڕ و دراو", role: "نرخ و شیکردنەوەی بازاڕ", icon: CircleDollarSign, color: "gold", status: "Dinarlive", enabled: true },
   { id: "voice", name: "یاریدەدەری دەنگی", role: "قسەکردن بە سۆرانی", icon: AudioLines, color: "cyan", status: "KurdishTTS", enabled: true },
   { id: "strategy", name: "ستراتیژی بازرگانی", role: "پلانی گەشە و داهات", icon: TrendingUp, color: "green", status: "ئامادە", enabled: true },
   { id: "marketing", name: "مارکێتینگ", role: "ناوەڕۆک و ڕیکلام", icon: Sparkles, color: "pink", status: "ئامادە", enabled: true },
-  { id: "video", name: "وەرگێڕی ڤیدیۆ", role: "ژێرنووسی کوردی", icon: Video, color: "blue", status: "یاریدەدەری AI چالاک", enabled: true },
+  { id: "video", name: "وەرگێڕی ڤیدیۆ", role: "ژێرنووسی کوردی", icon: Video, color: "blue", status: "Upload-Post پێویستە", enabled: true },
   { id: "ceo", name: "بەڕێوەبەری CEO", role: "ڕێکخستنی ئەرک و بڕیاردان", icon: Crown, color: "violet", status: "یاریدەدەری AI چالاک", enabled: true },
   { id: "research", name: "توێژەری زیرەک", role: "توێژینەوە و بەراوردی زانیاری", icon: Search, color: "blue", status: "یاریدەدەری AI چالاک", enabled: true },
   { id: "social", name: "بەڕێوەبەری سۆشیال", role: "پلانی پۆست و ناوەڕۆک", icon: Share2, color: "pink", status: "یاریدەدەری AI چالاک", enabled: true },
@@ -269,7 +269,7 @@ export default function Home() {
         <div className="stats-grid">
           <div className="stat-card"><div className="stat-icon purple"><Bot size={19}/></div><span>ئەجێنتی چالاک</span><strong>{enabledCount}<small> / {agents.length}</small></strong><div className="stat-foot">کۆنترۆڵی لە بەشی ئەجێنتەکان</div></div>
           <div className="stat-card"><div className="stat-icon teal"><AudioLines size={19}/></div><span>یاریدەدەری دەنگ</span><strong className="word-stat">KurdishTTS</strong><div className="stat-foot">ئامادەیە بۆ خوێندنەوەی وەڵامەکان</div></div>
-          <div className="stat-card"><div className="stat-icon amber"><Globe2 size={19}/></div><span>سەرچاوەی هەواڵ</span><strong className="word-stat">پێویستە</strong><div className="stat-foot">هێشتا پەیوەست نەکراوە</div></div>
+          <div className="stat-card"><div className="stat-icon amber"><Globe2 size={19}/></div><span>سەرچاوەی هەواڵ</span><strong className="word-stat">Google Search</strong><div className="stat-foot">هەواڵی سەرچاوەدار</div></div>
           <div className="stat-card"><div className="stat-icon green"><CalendarClock size={19}/></div><span>خشتەی کار</span><strong className="word-stat">پلانی داهاتوو</strong><div className="stat-foot">پاش زیادکردنی داتابەیس</div></div>
         </div>
 
