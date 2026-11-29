@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
               store: false,
               generation_config: {
                 thinking_level: "low",
-                max_output_tokens: 1200
+                max_output_tokens: 2500
               }
             }),
             cache: "no-store",
