@@ -8,6 +8,10 @@ export const maxDuration = 60;
 const mimeByExtension: Record<string, string> = { mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime", avi: "video/x-msvideo", mpeg: "video/mpeg", mpg: "video/mpeg", "3gp": "video/3gpp" };
 
 export async function POST(request: NextRequest) {
+  if (Number(request.headers.get("content-length") || 0) > 4.4 * 1024 * 1024) {
+    return NextResponse.json({ error: "داواکاریی ڤیدیۆ زۆر گەورەیە؛ فایلێکی کەمتر لە ٤MB هەڵبژێرە." }, { status: 413 });
+  }
+
   const user = await getAuthenticatedUser(request);
   if (!user) return NextResponse.json({ error: "تکایە بچۆ ژوورەوە." }, { status: 401 });
   const rate = checkRateLimit(request, "video", 3, 60_000, user.id);
