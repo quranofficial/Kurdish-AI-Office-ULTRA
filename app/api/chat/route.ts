@@ -31,51 +31,71 @@ export async function POST(request: NextRequest) {
     const requestModel = async (modelName: string) => {
       let lastResponse: Response | null = null;
       let lastData: any = null;
+      let networkError = "";
 
-      // Short retry for temporary rate limits or provider overload.
+      // Bound every provider request so a stalled connection cannot hold the Vercel function open.
       for (let attempt = 0; attempt < 2; attempt++) {
-        const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": apiKey
-          },
-          body: JSON.stringify({
-            model: modelName,
-            system_instruction: systemInstruction,
-            input: message,
-            store: false,
-            generation_config: {
-              thinking_level: "low",
-              max_output_tokens: 1200
-            }
-          }),
-          cache: "no-store"
-        });
+        try {
+          const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": apiKey
+            },
+            body: JSON.stringify({
+              model: modelName,
+              system_instruction: systemInstruction,
+              input: message,
+              store: false,
+              generation_config: {
+                thinking_level: "low",
+                max_output_tokens: 1200
+              }
+            }),
+            cache: "no-store",
+            signal: AbortSignal.timeout(20000)
+          });
 
-        const data = await response.json().catch(() => ({}));
-        lastResponse = response;
-        lastData = data;
-        if (response.ok || ![429, 500, 502, 503, 504].includes(response.status) || attempt === 1) {
-          break;
+          const data = await response.json().catch(() => ({}));
+          lastResponse = response;
+          lastData = data;
+          networkError = "";
+          if (response.ok || ![429, 500, 502, 503, 504].includes(response.status) || attempt === 1) {
+            break;
+          }
+        } catch (error) {
+          networkError = error instanceof Error && error.name === "TimeoutError"
+            ? "Gemini وەڵامی لە کاتی دیاریکراودا نەدا."
+            : "پەیوەندی سێرڤەری ئۆفیس بە Gemini پچڕا.";
+          if (attempt === 1) break;
         }
+
         await new Promise((resolve) => setTimeout(resolve, 800));
       }
 
-      return { response: lastResponse!, data: lastData };
+      return { response: lastResponse, data: lastData, networkError };
     };
 
     let usedModel = primaryModel;
     let result = await requestModel(primaryModel);
 
-    // If Gemini 3.8 is temporarily overloaded, switch to the lighter stable model.
-    if (!result.response.ok && [429, 500, 502, 503, 504].includes(result.response.status) && fallbackModel !== primaryModel) {
+    // If Gemini is overloaded or the connection times out, try the lighter fallback model.
+    if (
+      (!result.response || [429, 500, 502, 503, 504].includes(result.response.status)) &&
+      fallbackModel !== primaryModel
+    ) {
       usedModel = fallbackModel;
       result = await requestModel(fallbackModel);
     }
 
     const upstream = result.response;
     const data = result.data;
+    if (!upstream) {
+      return NextResponse.json(
+        { error: result.networkError || "پەیوەندی بە Gemini سەرکەوتوو نەبوو. تکایە دووبارە هەوڵ بدەرەوە." },
+        { status: 503 }
+      );
+    }
     if (!upstream.ok) {
       const providerMessage = data?.error?.message || "";
       const overloaded = [429, 500, 502, 503, 504].includes(upstream.status);
