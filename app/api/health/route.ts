@@ -10,7 +10,7 @@ export async function GET() {
     supabase: Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY),
     newsFeed: Boolean(process.env.GEMINI_API_KEY),
     marketFeed: true,
-    socialOAuth: Boolean(process.env.UPLOAD_POST_API_KEY && process.env.UPLOAD_POST_PROFILE),
+    socialOAuth: Boolean(process.env.UPLOAD_POST_API_KEY && process.env.UPLOAD_POST_PROFILE && process.env.SOCIAL_ADMIN_USER_ID),
     videoTranscription: Boolean(process.env.VIDEO_TRANSCRIPTION_API_KEY)
   };
 
