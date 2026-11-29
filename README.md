@@ -39,9 +39,11 @@ The dashboard now lists 12 specialist roles. Their on/off switches are saved loc
 - [x] Gemini chat server route
 - [x] KurdishTTS server-side speech route
 - [x] GitHub Actions build check
-- [ ] Persistent user accounts, schedules and cross-device agent settings (Supabase)
+- [ ] Persistent user accounts, schedules and cross-device agent settings (Supabase; dedicated project currently inactive, schema prepared but not applied)
 - [ ] Live market/news data sources with attribution and timestamps
 - [ ] Voice input streaming and video subtitle workflow
 - [ ] Social network OAuth integrations and publishing permissions
 
 Features not yet connected are clearly marked as planned; the dashboard does not fabricate live prices, news, or connected social accounts.
+
+## Current integration notes\n\n- The dashboard can select a specialist agent; chat requests now include that agent ID and Gemini receives its role-specific instructions.\n- `GET /api/health` reports whether environment variables are present. It does not validate provider credentials or prove that a third-party service is reachable.\n- Configure `GEMINI_API_KEY` and `KURDISH_TTS_API_KEY` in Vercel Project Settings → Environment Variables. Never expose either key with a `NEXT_PUBLIC_` prefix.\n- Supabase schema is prepared in `supabase/schema.sql`, but it has not been applied. The matching Supabase project is currently inactive; restore/activation may affect billing, so it was not started automatically. Use only the publishable key in browser code; never expose a Supabase secret/service-role key.\n- News feeds, live gold/currency prices, video transcription, scheduled automation, document file generation and social publishing still need their respective providers, storage/auth wiring and permission flows.\n
