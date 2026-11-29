@@ -1,10 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { agentCatalog, getAgent } from "@/lib/agents";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { getAuthenticatedUser } from "@/lib/server-auth";
 
 export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
+  if (Number(request.headers.get("content-length") || 0) > 16_384) {
+    return NextResponse.json({ error: "داواکارییەکە زۆر گەورەیە." }, { status: 413 });
+  }
+
+  const user = await getAuthenticatedUser(request);
+  if (!user) {
+    return NextResponse.json({ error: "بۆ بەکارهێنانی یاریدەدەری AI تکایە بچۆ ژوورەوە." }, { status: 401 });
+  }
+
   const rate = checkRateLimit(request, "chat", 8);
   if (!rate.allowed) {
     return NextResponse.json(
