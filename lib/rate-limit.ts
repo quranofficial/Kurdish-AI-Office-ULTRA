@@ -10,16 +10,22 @@ export function checkRateLimit(
   request: Request,
   scope: string,
   limit: number,
-  windowMs = 60_000
+  windowMs = 60_000,
+  identity?: string
 ): { allowed: boolean; retryAfter: number } {
   const forwarded = request.headers.get("x-forwarded-for");
   const ip = request.headers.get("x-real-ip") || forwarded?.split(",")[0]?.trim() || "unknown";
-  const key = `${scope}:${ip.slice(0, 100)}`;
+  const key = `${scope}:${(identity || ip).slice(0, 120)}`;
   const now = Date.now();
 
   // Expired entries are removed to keep memory bounded.
   for (const [entryKey, entry] of buckets) {
     if (entry.resetAt <= now) buckets.delete(entryKey);
+  }
+
+  if (buckets.size > 10_000) {
+    const oldestKey = buckets.keys().next().value;
+    if (oldestKey) buckets.delete(oldestKey);
   }
 
   const current = buckets.get(key);
