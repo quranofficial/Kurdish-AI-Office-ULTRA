@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
   const target = form.get("target") === "translation" ? "translation" : "transcript";
   if (!(file instanceof File)) return NextResponse.json({ error: "تکایە فایلێکی ڤیدیۆ هەڵبژێرە." }, { status: 400 });
   if (!supported.has(file.type)) return NextResponse.json({ error: "فۆرماتی ڤیدیۆ پشتگیری ناکرێت. MP4، WebM یان MOV بەکاربهێنە." }, { status: 415 });
-  if (file.size < 1 || file.size > 20 * 1024 * 1024) return NextResponse.json({ error: "قەبارەی ڤیدیۆ دەبێت لە ٢٠MB کەمتر بێت." }, { status: 413 });
+  if (file.size < 1 || file.size > 4 * 1024 * 1024) return NextResponse.json({ error: "قەبارەی ڤیدیۆ دەبێت لە ٤MB کەمتر بێت." }, { status: 413 });
 
   try {
     const bytes = Buffer.from(await file.arrayBuffer());
