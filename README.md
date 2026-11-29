@@ -30,12 +30,16 @@ Never put provider API keys in `NEXT_PUBLIC_*` variables or client-side code.
 The server route `POST /api/tts` accepts `{ "text": "..." }` and proxies the request to KurdishTTS. The route keeps the API key on the server. Free-tier request limits and usage terms apply. See the [API reference](https://www.kurdishtts.com/docs/api).
 
 ## Current milestone
+
+The dashboard now lists 12 specialist roles. Their on/off switches are saved locally in the browser; this is not yet a shared account setting and does not mean each specialist has a separate backend workflow. Only Gemini chat and the initial KurdishTTS proxy have server routes, and both require valid provider keys and live API verification.
+
 - [x] Sorani RTL mobile dashboard
-- [x] Specialist agent directory and enable/disable controls (local UI state)
+- [x] 12 specialist agents in the workspace
+- [x] Agent enable/disable preferences saved in the current browser (localStorage)
 - [x] Gemini chat server route
 - [x] KurdishTTS server-side speech route
 - [x] GitHub Actions build check
-- [ ] Persistent user accounts, schedules and agent settings (Supabase)
+- [ ] Persistent user accounts, schedules and cross-device agent settings (Supabase)
 - [ ] Live market/news data sources with attribution and timestamps
 - [ ] Voice input streaming and video subtitle workflow
 - [ ] Social network OAuth integrations and publishing permissions
