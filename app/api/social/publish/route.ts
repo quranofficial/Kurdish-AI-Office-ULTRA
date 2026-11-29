@@ -4,7 +4,7 @@ import { getAuthenticatedUser } from "@/lib/server-auth";
 
 export const runtime = "nodejs";
 
-const allowed = new Set(["facebook", "instagram", "threads", "linkedin", "x", "bluesky", "telegram"]);
+const allowed = new Set(["facebook", "threads", "linkedin", "x", "bluesky", "telegram", "discord", "google_business"]);
 
 export async function POST(request: NextRequest) {
   const user = await getAuthenticatedUser(request);
@@ -30,13 +30,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "دەقی پۆست و لانیکەم یەک پلاتفۆرمی دروست هەڵبژێرە." }, { status: 400 });
   }
 
+  if (platforms.includes("facebook") && !process.env.UPLOAD_POST_FACEBOOK_PAGE_ID) {
+    return NextResponse.json({ error: "بۆ پۆستی Facebook پێویستە UPLOAD_POST_FACEBOOK_PAGE_ID لە Vercel ڕێکبخرێت." }, { status: 400 });
+  }
+
   try {
     const form = new FormData();
     form.set("user", profile);
     form.set("title", text.slice(0, 100));
-    form.set("description", text);
+    if (platforms.includes("facebook")) form.set("facebook_page_id", process.env.UPLOAD_POST_FACEBOOK_PAGE_ID!);
     for (const platform of [...new Set(platforms)]) form.append("platform[]", platform);
-    if (payload.publish === false) form.set("publish", "false");
     const upstream = await fetch("https://api.upload-post.com/api/upload_text", {
       method: "POST",
       headers: { Authorization: `Apikey ${apiKey}` },
