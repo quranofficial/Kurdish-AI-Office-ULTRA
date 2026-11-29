@@ -188,27 +188,31 @@ export default function Home() {
   async function speak(text: string) {
     if (!text.trim() || speaking) return;
     setSpeaking(true); setNotice("");
+    let nativeError: Error | null = null;
     try {
-      // Prefer the free speech engine built into the user's browser/device.
-      // Kurdish voice availability depends on the installed Android/browser voices.
+      // Free device/browser speech is always attempted first.
       if ("speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined") {
-        await new Promise<void>((resolve, reject) => {
-          window.speechSynthesis.cancel();
-          const utterance = new SpeechSynthesisUtterance(text.slice(0, 500));
-          const voices = window.speechSynthesis.getVoices();
-          const preferred = voices.find(voice => voice.lang.toLowerCase().startsWith("ku"))
-            || voices.find(voice => voice.lang.toLowerCase() === "ar-iq")
-            || voices.find(voice => voice.lang.toLowerCase().startsWith("fa"));
-          if (preferred) utterance.voice = preferred;
-          utterance.lang = preferred?.lang || "ku-IQ";
-          utterance.onend = () => resolve();
-          utterance.onerror = () => reject(new Error("دەنگی ناوخۆی مۆبایل نەیتوانی دەقەکە بخوێنێتەوە."));
-          window.speechSynthesis.speak(utterance);
-        });
-        return;
+        try {
+          await new Promise<void>((resolve, reject) => {
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text.slice(0, 500));
+            const voices = window.speechSynthesis.getVoices();
+            const preferred = voices.find(voice => voice.lang.toLowerCase().startsWith("ku"))
+              || voices.find(voice => voice.lang.toLowerCase() === "ar-iq")
+              || voices.find(voice => voice.lang.toLowerCase().startsWith("fa"));
+            if (preferred) utterance.voice = preferred;
+            utterance.lang = preferred?.lang || "ku-IQ";
+            utterance.onend = () => resolve();
+            utterance.onerror = () => reject(new Error("دەنگی ناوخۆی مۆبایل نەیتوانی دەقەکە بخوێنێتەوە."));
+            window.speechSynthesis.speak(utterance);
+          });
+          return;
+        } catch (error) {
+          nativeError = error instanceof Error ? error : new Error("دەنگی ناوخۆی بەردەست نییە.");
+        }
       }
 
-      // Optional paid/provider TTS remains available only when explicitly configured.
+      // Optional hosted TTS is used only when configured and native speech is unavailable.
       if (serviceStatus?.kurdishTts && supabase) {
         const { data: { session } } = await supabase.auth.getSession();
         if (!session?.access_token) throw new Error("تکایە بچۆ ژوورەوە.");
@@ -219,16 +223,20 @@ export default function Home() {
         });
         if (!response.ok) throw new Error("خزمەتگوزاریی دەنگ بەردەست نییە.");
         const audioUrl = URL.createObjectURL(await response.blob());
-        const audio = new Audio(audioUrl);
-        await new Promise<void>((resolve, reject) => {
-          audio.onended = () => resolve();
-          audio.onerror = () => reject(new Error("فایلی دەنگ نەخوێندرایەوە."));
-          audio.play().catch(reject);
-        });
-        URL.revokeObjectURL(audioUrl);
+        try {
+          const audio = new Audio(audioUrl);
+          await new Promise<void>((resolve, reject) => {
+            audio.onended = () => resolve();
+            audio.onerror = () => reject(new Error("فایلی دەنگ نەخوێندرایەوە."));
+            audio.play().catch(reject);
+          });
+        } finally {
+          URL.revokeObjectURL(audioUrl);
+        }
         return;
       }
-      throw new Error("ئەم وێبگەڕە پشتگیریی خوێندنەوەی دەنگ ناکات. Chrome یان وێبگەڕێکی نوێتر تاقی بکەرەوە.");
+
+      throw nativeError || new Error("ئەم وێبگەڕە پشتگیریی خوێندنەوەی دەنگ ناکات. Chrome یان وێبگەڕێکی نوێتر تاقی بکەرەوە.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "هەڵەی دەنگ.");
     } finally {
