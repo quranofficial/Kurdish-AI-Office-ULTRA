@@ -80,7 +80,11 @@ export async function POST(request: NextRequest) {
         "Cache-Control": "no-store"
       }
     });
-  } catch {
-    return NextResponse.json({ error: "هەڵەیەک لە دروستکردنی دەنگ ڕوویدا." }, { status: 500 });
+  } catch (error) {
+    const timedOut = error instanceof Error && error.name === "TimeoutError";
+    return NextResponse.json(
+      { error: timedOut ? "خزمەتگوزاریی دەنگ کاتی زۆری برد؛ تکایە دووبارە هەوڵ بدەرەوە." : "هەڵەیەک لە دروستکردنی دەنگ ڕوویدا." },
+      { status: timedOut ? 504 : 500 }
+    );
   }
 }
