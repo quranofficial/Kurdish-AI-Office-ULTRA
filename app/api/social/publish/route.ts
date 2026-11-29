@@ -12,6 +12,11 @@ export async function POST(request: NextRequest) {
   const rate = checkRateLimit(request, "social-publish", 5, 60_000, user.id);
   if (!rate.allowed) return NextResponse.json({ error: "داواکارییەکان زۆرن؛ کەمێک چاوەڕێ بکە." }, { status: 429 });
 
+  const adminUserId = process.env.SOCIAL_ADMIN_USER_ID;
+  if (!adminUserId || user.id !== adminUserId) {
+    return NextResponse.json({ error: "بڵاوکردنەوە تەنها بۆ بەڕێوەبەری ئۆفیس ڕێگەپێدراوە." }, { status: 403 });
+  }
+
   const apiKey = process.env.UPLOAD_POST_API_KEY;
   const profile = process.env.UPLOAD_POST_PROFILE;
   if (!apiKey || !profile) {
