@@ -10,7 +10,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "دەسەڵاتی ئەم کردارەت نییە." }, { status: 403 });
   }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return NextResponse.json({ error: "Supabase ڕێکنەخراوە." }, { status: 503 });
   let body: { id?: unknown; action?: unknown };
   try { body = await request.json(); } catch { return NextResponse.json({ error: "فۆرماتی داواکاری دروست نییە." }, { status: 400 }); }
@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
     method: "PATCH",
     headers: {
       apikey: key,
-      Authorization: request.headers.get("authorization") || "",
+      Authorization: `Bearer ${key}`,
       "Content-Type": "application/json",
       Prefer: "return=representation"
     },
