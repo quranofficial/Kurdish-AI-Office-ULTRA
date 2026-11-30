@@ -309,6 +309,7 @@ export default function Home() {
         <a className="nav-item" href="#agents"><Bot size={18}/> ئەجێنتەکان</a>
         <a className="nav-item" href="#assistant"><MessageCircle size={18}/> گفتوگۆی AI</a>
         <a className="nav-item" href="#voice"><Headphones size={18}/> دەنگی کوردی</a>
+        <a className="nav-item" href="#tasks"><CalendarClock size={18}/> ناوەندی ئەرکەکان</a>
         <div className="side-label">ئامرازەکان</div>
         <a className="nav-item" href="#market"><Wallet size={18}/> زێڕ و دراو</a>
         <a className="nav-item" href="#ideas"><Lightbulb size={18}/> بیرۆکە و ستراتیژی</a>
