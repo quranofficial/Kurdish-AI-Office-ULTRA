@@ -295,12 +295,15 @@ export default function Home() {
     }
     setAgents(current => current.map(agent => agent.id === id ? { ...agent, enabled } : agent));
     if (supabase && user) {
-      void supabase.from("agent_preferences")
-        .upsert({ user_id: user.id, agent_id: id, enabled }, { onConflict: "user_id,agent_id" })
-        .then(({ error }) => {
+      void (async () => {
+        try {
+          const { error } = await supabase.from("agent_preferences")
+            .upsert({ user_id: user.id, agent_id: id, enabled }, { onConflict: "user_id,agent_id" });
           if (error) setNotice("گۆڕانکاریی ئەجێنت لەم ئامێرەدا جێبەجێکرا، بەڵام لە کلاود پاشەکەوت نەکرا.");
-        })
-        .catch(() => setNotice("پەیوەندی بە کلاود پچڕا؛ گۆڕانکارییەکە تەنها لەم ئامێرەدا پارێزرا."));
+        } catch {
+          setNotice("پەیوەندی بە کلاود پچڕا؛ گۆڕانکارییەکە تەنها لەم ئامێرەدا پارێزرا.");
+        }
+      })();
     }
   }
 
