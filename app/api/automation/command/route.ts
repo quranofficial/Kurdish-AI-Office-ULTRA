@@ -143,7 +143,7 @@ export async function POST(request: NextRequest) {
       const token = process.env.TELEGRAM_BOT_TOKEN;
       const chatId = process.env.TELEGRAM_CHAT_ID;
       if (!token || !chatId) {
-        await fetch(`${supabaseUrl.replace(/\\/$/, "")}/rest/v1/automation_jobs?id=eq.${inserted[0].id}&status=eq.processing`, {
+        await fetch(`${supabaseUrl.replace(/\/$/, "")}/rest/v1/automation_jobs?id=eq.${inserted[0].id}&status=eq.processing`, {
           method: "PATCH",
           headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" },
           body: JSON.stringify({ status: "failed", last_error: "Missing Telegram bot configuration" }),
@@ -163,7 +163,7 @@ export async function POST(request: NextRequest) {
         if (!telegram.ok || result?.ok !== true) {
           throw new Error(typeof result?.description === "string" ? result.description : "Telegram rejected the message");
         }
-        await fetch(`${supabaseUrl.replace(/\\/$/, "")}/rest/v1/automation_jobs?id=eq.${inserted[0].id}&status=eq.processing`, {
+        await fetch(`${supabaseUrl.replace(/\/$/, "")}/rest/v1/automation_jobs?id=eq.${inserted[0].id}&status=eq.processing`, {
           method: "PATCH",
           headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" },
           body: JSON.stringify({ status: "sent", sent_at: new Date().toISOString(), last_error: null }),
@@ -180,7 +180,7 @@ export async function POST(request: NextRequest) {
         });
       } catch (error) {
         const detail = error instanceof Error ? error.message : "Unknown Telegram error";
-        await fetch(`${supabaseUrl.replace(/\\/$/, "")}/rest/v1/automation_jobs?id=eq.${inserted[0].id}&status=eq.processing`, {
+        await fetch(`${supabaseUrl.replace(/\/$/, "")}/rest/v1/automation_jobs?id=eq.${inserted[0].id}&status=eq.processing`, {
           method: "PATCH",
           headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" },
           body: JSON.stringify({ status: "failed", last_error: detail.slice(0, 500) }),
