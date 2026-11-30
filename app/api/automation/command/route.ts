@@ -35,10 +35,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "فەرمانەکانی بڵاوکردنەوە تەنها بۆ خاوەنی ئۆفیس چالاکن." }, { status: 403 });
   }
 
-  const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const geminiKey = process.env.GEMINI_API_KEY;
-  if (!publishableKey || !supabaseUrl || !geminiKey) {
+  if (!serviceKey || !supabaseUrl || !geminiKey) {
     return NextResponse.json({ error: "ڕێکخستنی Gemini یان Supabase تەواو نییە." }, { status: 503 });
   }
 
@@ -118,8 +118,8 @@ export async function POST(request: NextRequest) {
     const insertResponse = await fetch(`${supabaseUrl.replace(/\/$/, "")}/rest/v1/automation_jobs`, {
       method: "POST",
       headers: {
-        apikey: publishableKey,
-        Authorization: request.headers.get("authorization") || "",
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
         "Content-Type": "application/json",
         Prefer: "return=representation"
       },
