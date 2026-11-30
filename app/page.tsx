@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { agentCatalog } from "@/lib/agents";
 import LiveWorkflows from "@/components/LiveWorkflows";
+import TaskManager from "@/components/TaskManager";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import type { User } from "@supabase/supabase-js";
 import {
@@ -320,6 +321,7 @@ export default function Home() {
         <div className="two-column"><section id="voice" className="feature-card voice-card"><div className="feature-icon"><Mic size={20}/></div><span className="eyebrow">KURDISH VOICE</span><h3>بە دەنگ قسە بکە</h3><p>وەڵامەکانی ئۆفیس بە دەنگی ناوخۆی مۆبایل گوێ لێ بگرە؛ بەردەستبوونی دەنگی سۆرانی بە ئامێرەکەتەوە پەیوەستە.</p><button className="outline-button" onClick={() => speak("سڵاو، بەخێربێیت بۆ ئۆفیسی زیرەکی کوردی. چ خزمەتێکت پێشکەش بکەم؟")}><Play size={15}/> تاقیکردنەوەی دەنگ</button></section>
           <section className="feature-card market-card"><div className="feature-icon gold-icon"><TrendingUp size={20}/></div><span className="eyebrow">MARKET INTELLIGENCE</span><h3>زێڕ، دۆلار و دراو</h3><p>نرخە ڕاستەوخۆکان لە بەشی ئامرازە زیندووەکان ببینە.</p><a className="coming-label" href="#market">کردنەوەی بازاڕ <ArrowUpLeft size={13}/></a></section></div>
 
+        <TaskManager />
         <LiveWorkflows />
         <section id="ideas" className="content-section idea-strip"><div className="idea-icon"><Lightbulb size={22}/></div><div><span className="eyebrow">NEXT STEP</span><h3>بیرۆکەیەک لە بیرت نەچێت</h3><p>ئەجێنتی بازرگانی دەتوانێت پلانی هەفتانە و بیرۆکەی نوێ بۆ پڕۆژەکانت ئامادە بکات.</p></div><a href="#assistant"><ArrowUpLeft size={18}/></a></section>
         
