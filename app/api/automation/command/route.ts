@@ -104,6 +104,10 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    const hasFutureCue = /(سبەی|ئەمشەو|دوای|دواتر|پاش|هەفتەی داهاتوو|tomorrow|tonight|next week|later)/i.test(message);
+    if (hasFutureCue && !parsed.scheduledAt) {
+      return NextResponse.json({ handled: true, answer: "کاتەکە بە دڵنیایی دیاری نەکرا. تکایە بەروار و کاتی ورد بنووسە." });
+    }
     const scheduledAt = parsed.scheduledAt ? new Date(parsed.scheduledAt) : new Date();
     if (Number.isNaN(scheduledAt.getTime()) || scheduledAt.getTime() < Date.now() - 60_000 || scheduledAt.getTime() > Date.now() + 90 * 24 * 60 * 60 * 1000) {
       return NextResponse.json({ handled: true, answer: "کاتی داواکراو دروست نییە یان لە ٩٠ ڕۆژ زیاتر دوورە. تکایە کاتێکی تر دیاری بکە." });
