@@ -79,3 +79,40 @@
 
 .automation-approval-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .automation-approval-actions .outline-button { min-height: 40px; }
+
+
+/* Unified AI Task Center */
+.task-center-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:13px}
+.task-center-stats>div{display:flex;flex-direction:column;gap:5px;padding:11px 12px;border:1px solid #8796b522;border-radius:11px;background:#0d1625;min-width:0}
+.task-center-stats span{font-size:9px;color:#8e9db6}
+.task-center-stats b{font-size:20px;color:#e9edf7;font-variant-numeric:tabular-nums}
+.task-center-stats .task-stat-done{color:#70d6a0}
+.task-center-stats .task-stat-pending{color:#f3c66d}
+.task-center-stats .task-stat-failed{color:#ff9288}
+.task-progress-track{height:7px;border-radius:99px;overflow:hidden;background:#263249}
+.task-progress-track>div{height:100%;border-radius:99px;background:linear-gradient(90deg,#6cdb9f,#9b8cff);transition:width .25s ease}
+.task-progress-label{display:flex;justify-content:space-between;margin-top:6px;color:#8e9db6;font-size:9px}
+.task-progress-label b{color:#c5bcff}
+.task-subheading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:20px 0 11px;color:#e5eaf5}
+.task-subheading>div{display:flex;align-items:center;gap:8px}
+.task-subheading>div svg{color:#a99aff}
+.task-subheading b{font-size:12px}
+.task-subheading small{font-size:9px;color:#8190a9}
+.automation-history-heading{padding-top:17px;border-top:1px solid #8796b522}
+.automation-job{align-items:flex-start}
+.automation-job-icon{width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:10px;flex:none}
+.automation-job-icon.sent{background:#68d6a018;color:#70d6a0}
+.automation-job-icon.failed{background:#ff81751a;color:#ff9288}
+.automation-job-icon.pending{background:#a99aff18;color:#b9adff}
+.automation-job-status{flex:none;align-self:center;border-radius:20px;padding:5px 8px;font-size:9px;white-space:nowrap}
+.automation-job-status.sent{background:#68d6a018;color:#70d6a0}
+.automation-job-status.failed{background:#ff81751a;color:#ff9288}
+.automation-job-status.pending{background:#a99aff18;color:#c4b8ff}
+.automation-job-error{display:block!important;color:#ff9288!important;margin-top:5px}
+.task-history-note{margin:13px 0 0;color:#7e8da6;font-size:9px;line-height:1.8}
+@media(max-width:520px){
+ .task-center-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .task-subheading{align-items:flex-start;flex-direction:column;gap:4px}
+ .automation-job{flex-wrap:wrap}
+ .automation-job-status{margin-inline-start:40px;align-self:flex-start}
+}
