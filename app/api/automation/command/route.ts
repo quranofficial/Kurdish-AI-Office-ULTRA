@@ -191,6 +191,9 @@ export async function POST(request: NextRequest) {
 
     const publishMode = explicitApproval ? "approval" : "auto";
     const immediate = wantsImmediate || (!explicitSchedule && !explicitApproval);
+    // Immediate jobs are claimed for direct Telegram delivery; future jobs are picked up by the scheduler.
+    // Approval jobs must never be visible to the scheduled-job worker.
+    const status = immediate ? "processing" : publishMode === "approval" ? "pending_approval" : "scheduled";
 
     const insertResponse = await fetch(`${supabaseUrl.replace(/\/$/, "")}/rest/v1/automation_jobs`, {
       method: "POST",
