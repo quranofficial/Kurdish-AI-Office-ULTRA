@@ -15,6 +15,64 @@ type ParsedCommand = {
   clarificationQuestion?: string;
 };
 
+
+function normalizeDigits(value: string) {
+  return value.replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+}
+
+function parseRelativeSchedule(message: string, now: Date): Date | null {
+  const text = normalizeDigits(message.toLowerCase());
+  const numberWords: Record<string, number> = {
+    یەک: 1, یەکێک: 1, دوو: 2, سێ: 3, چوار: 4, پێنج: 5,
+    شەش: 6, حەوت: 7, هەشت: 8, نۆ: 9, دە: 10
+  };
+  const numberPattern = "(\\\\d+|یەکێک|یەک|دوو|سێ|چوار|پێنج|شەش|حەوت|هەشت|نۆ|دە)";
+  const unitPattern = "(خولەک|خولەکی|دقیقە|کاتژمێر|کاتژمێری|ڕۆژ|ڕۆژی|هەفتە|هەفتەی)";
+  const re = new RegExp("(?:دوای\\\\s*)?" + numberPattern + "\\\\s*" + unitPattern + "\\\\s*(?:تر|دواتر)?", "i");
+  const match = text.match(re);
+  if (!match) return null;
+  const amount = /^\\d+$/.test(match[1]) ? Number(match[1]) : numberWords[match[1]];
+  if (!amount || amount < 1 || amount > 10000) return null;
+  const unit = match[2];
+  const milliseconds = /خولەک|دقیقە/.test(unit) ? amount * 60_000
+    : /کاتژمێر/.test(unit) ? amount * 3_600_000
+    : /ڕۆژ/.test(unit) ? amount * 86_400_000
+    : amount * 7 * 86_400_000;
+  return new Date(now.getTime() + milliseconds);
+}
+
+function baghdadWallClockToUtc(year: number, month: number, day: number, hour: number, minute: number) {
+  return new Date(Date.UTC(year, month - 1, day, hour - 3, minute, 0));
+}
+
+function parseClockSchedule(message: string, now: Date): Date | null {
+  const text = normalizeDigits(message.toLowerCase());
+  const match = text.match(/(?:کاتژمێر|لە\\s*کاتژمێر)\\s*(\\d{1,2})(?::(\\d{2}))?\\s*(بەیانی|نیوەڕۆ|ئێوارە|شەو)?/);
+  if (!match) return null;
+  let hour = Number(match[1]);
+  const minute = Number(match[2] || 0);
+  const period = match[3] || "";
+  if (hour > 23 || minute > 59) return null;
+  if ((period === "ئێوارە" || period === "شەو") && hour < 12) hour += 12;
+  if (period === "بەیانی" && hour === 12) hour = 0;
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Baghdad", year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(now);
+  const get = (type: string) => Number(parts.find(p => p.type === type)?.value || 0);
+  let year = get("year"), month = get("month"), day = get("day");
+  const tomorrow = /سبەی|tomorrow/.test(text);
+  let candidate = baghdadWallClockToUtc(year, month, day + (tomorrow ? 1 : 0), hour, minute);
+  if (!tomorrow && candidate.getTime() <= now.getTime()) {
+    candidate = baghdadWallClockToUtc(year, month, day + 1, hour, minute);
+  }
+  return candidate;
+}
+
+function hasFutureScheduleCue(message: string) {
+  const text = normalizeDigits(message.toLowerCase());
+  return /(سبەی|ئەمشەو|دوای\\s*\\d+|\\d+\\s*(?:خولەک|دقیقە|کاتژمێر|ڕۆژ|هەفتە)|دواتر|پاش\\s*\\d+|هەفتەی داهاتوو|tomorrow|tonight|in\\s+\\d+\\s+(?:hours?|minutes?|days?)|next week|later|کاتژمێر\\s*\\d)/i.test(text);
+}
+
 function extractJson(value: string): ParsedCommand | null {
   const start = value.indexOf("{");
   const end = value.lastIndexOf("}");
@@ -100,11 +158,13 @@ export async function POST(request: NextRequest) {
     const parsed = extractJson(raw);
     if (!parsed || parsed.intent !== "schedule_telegram_post") return NextResponse.json({ handled: false });
 
-    // User wording, not Gemini's guess, decides whether this is immediate, scheduled, or approval-only.
-    const hasFutureCue = /(سبەی|ئەمشەو|دوای\\s*(?:\\d+|[٠-٩]+|یەک|دوو|سێ|چوار|پێنج|شەش|حەوت|هەشت|نۆ|دە)\\s*(?:کاتژمێر|خولەک|ڕۆژ)|دواتر|پاش\\s*(?:\\d+|[٠-٩]+)|هەفتەی داهاتوو|tomorrow|tonight|in\\s+\\d+\\s+(?:hours?|minutes?|days?)|next week|later)/i.test(message);
-    const explicitImmediate = /(ڕاستەوخۆ|یەکسەر|ئێستا|هەر ئێستا|بێ چاوەڕوانی|send now|right away|immediately)/i.test(message);
+    // Resolve timing from the user's own wording; Gemini only drafts the post text.
     const explicitApproval = /(پێش ناردن پەسەندی|پەسەندم بکە|پێداچوونەوە بکە|تەنها ئامادەی بکە|draft only|approval required)/i.test(message);
-    const explicitSchedule = hasFutureCue || /(خشتەی بکە|لە کاتژمێر|کاتژمێر\\s*[٠-٩0-9]|schedule it|schedule for)/i.test(message);
+    const explicitImmediate = /(ڕاستەوخۆ|یەکسەر|ئێستا|هەر ئێستا|بێ چاوەڕوانی|send now|right away|immediately)/i.test(message);
+    const relativeSchedule = parseRelativeSchedule(message, now);
+    const clockSchedule = relativeSchedule ? null : parseClockSchedule(message, now);
+    const hasFutureCue = hasFutureScheduleCue(message);
+    const explicitSchedule = Boolean(relativeSchedule || clockSchedule || hasFutureCue);
     const wantsImmediate = explicitImmediate && !explicitSchedule && !explicitApproval;
 
     if (!parsed.content?.trim() || (parsed.needsClarification && !wantsImmediate)) {
@@ -113,20 +173,25 @@ export async function POST(request: NextRequest) {
         answer: parsed.clarificationQuestion?.trim() || "تکایە بابەتی پۆستەکە دیاری بکە."
       });
     }
-    if (explicitSchedule && !parsed.scheduledAt) {
-      return NextResponse.json({ handled: true, answer: "کاتی داواکراو بە دڵنیایی دیاری نەکرا. تکایە ڕۆژ و کاتەکە بە ڕوونی بنووسە." });
+
+    let scheduledAt: Date;
+    if (relativeSchedule || clockSchedule) {
+      scheduledAt = (relativeSchedule || clockSchedule) as Date;
+    } else if (explicitSchedule && parsed.scheduledAt) {
+      scheduledAt = new Date(parsed.scheduledAt);
+    } else if (explicitSchedule) {
+      return NextResponse.json({ handled: true, answer: "کاتی داواکراو بە دڵنیایی دیاری نەکرا. تکایە بۆ نموونە بنووسە: ١٠ خولەکی تر، یان سبەی کاتژمێر ٩." });
+    } else {
+      scheduledAt = now;
     }
 
-    const scheduledAt = explicitSchedule ? new Date(parsed.scheduledAt as string) : new Date();
     if (Number.isNaN(scheduledAt.getTime()) || scheduledAt.getTime() < Date.now() - 60_000 || scheduledAt.getTime() > Date.now() + 90 * 24 * 60 * 60 * 1000) {
       return NextResponse.json({ handled: true, answer: "کاتی داواکراو دروست نییە یان لە ٩٠ ڕۆژ زیاتر دوورە. تکایە کاتێکی تر دیاری بکە." });
     }
 
-    const publishMode = explicitApproval
-      ? "approval"
-      : (wantsImmediate || explicitSchedule || parsed.publishMode === "auto" ? "auto" : "approval");
-    const immediate = wantsImmediate || (publishMode === "auto" && !explicitSchedule);
-    const status = publishMode === "auto" ? (immediate ? "processing" : "scheduled") : "awaiting_approval";
+    const publishMode = explicitApproval ? "approval" : "auto";
+    const immediate = wantsImmediate || (!explicitSchedule && !explicitApproval);
+
     const insertResponse = await fetch(`${supabaseUrl.replace(/\/$/, "")}/rest/v1/automation_jobs`, {
       method: "POST",
       headers: {
