@@ -90,6 +90,7 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [notice, setNotice] = useState("");
+  const [automationJobId, setAutomationJobId] = useState<string | null>(null);
   const [serviceStatus, setServiceStatus] = useState<Record<string, boolean> | null>(null);
   const enabledCount = useMemo(() => agents.filter(a => a.enabled).length, [agents]);
   useEffect(() => {
@@ -148,16 +149,39 @@ export default function Home() {
       if (!supabase) throw new Error("پەیوەندی هەژمار ڕێکنەخراوە.");
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) throw new Error("بۆ بەکارهێنانی AI تکایە بچۆ ژوورەوە.");
-      const response = await fetch("/api/chat", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`
-        },
-        body: JSON.stringify({ message: text, agentId: selectedAgent })
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "هەڵەیەک ڕوویدا");
+      let data: { answer: string; agentName?: string };
+      const commandLike = /(telegram|تێلەگرام|پۆست|بڵاو|بنێرە|ناردن|خشتە|کاتژمێر|سبەی|ئەمشەو)/i.test(text);
+      if (commandLike) {
+        const automationResponse = await fetch("/api/automation/command", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+          body: JSON.stringify({ message: text })
+        });
+        const automationData = await automationResponse.json();
+        if (!automationResponse.ok) throw new Error(automationData.error || "فەرمانی ئۆتۆماتیک سەرکەوتوو نەبوو.");
+        if (automationData.handled) {
+          data = { answer: automationData.answer || "فەرمانەکە وەرگیرا.", agentName: "AI Command Center" };
+          setAutomationJobId(automationData.status === "awaiting_approval" ? automationData.jobId : null);
+        } else {
+          const response = await fetch("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+            body: JSON.stringify({ message: text, agentId: selectedAgent })
+          });
+          data = await response.json();
+          if (!response.ok) throw new Error((data as any).error || "هەڵەیەک ڕوویدا");
+          setAutomationJobId(null);
+        }
+      } else {
+        const response = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+          body: JSON.stringify({ message: text, agentId: selectedAgent })
+        });
+        data = await response.json();
+        if (!response.ok) throw new Error((data as any).error || "هەڵەیەک ڕوویدا");
+        setAutomationJobId(null);
+      }
       setAnswer(data.answer);
       setAnswerAgentName(data.agentName || "یاریدەدەری کەسی");
       if (supabase && user) {
@@ -183,6 +207,26 @@ export default function Home() {
       }
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "پەیوەندی سەرکەوتوو نەبوو");
+    } finally { setBusy(false); }
+  }
+
+  async function handleAutomationAction(action: "approve" | "cancel") {
+    if (!automationJobId || !supabase) return;
+    setBusy(true); setNotice("");
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error("تکایە دووبارە بچۆ ژوورەوە.");
+      const response = await fetch("/api/automation/action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ id: automationJobId, action })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "گۆڕینی دۆخی پۆست سەرکەوتوو نەبوو.");
+      setAnswer(result.message || "کردارەکە تەواو بوو.");
+      setAutomationJobId(null);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "هەڵەیەک ڕوویدا.");
     } finally { setBusy(false); }
   }
 
@@ -316,7 +360,7 @@ export default function Home() {
 
         <section id="agents" className="content-section"><div className="section-heading"><div><span className="eyebrow">SPECIALIZED AI TEAM</span><h3>ئەجێنتە زیرەکەکان</h3></div><span className="count-pill">{enabledCount} چالاک</span></div><div className="agents-grid">{agents.map(agent => { const Icon = agent.icon; return <article className={`agent-card ${selectedAgent === agent.id ? "selected" : ""}`} key={agent.id}><div className="agent-top"><div className={`agent-icon ${agent.color}`}><Icon size={21}/></div><button className={`switch ${agent.enabled ? "on" : ""}`} onClick={event => { event.stopPropagation(); toggleAgent(agent.id); }} aria-label={agent.enabled ? "ناچالاککردن" : "چالاککردن"}><i/></button></div><h4>{agent.name}</h4><p>{agent.role}</p><div className="agent-bottom"><span className={agent.enabled ? "status-ready" : "status-off"}><i/>{agent.status}</span><button type="button" className="agent-select" onClick={() => setSelectedAgent(agent.id)}>{selectedAgent === agent.id ? "ئێستا هەڵبژێردراوە" : "هەڵبژێرە"}<ChevronLeft size={14}/></button></div></article>; })}</div></section>
 
-        <section id="assistant" className="content-section assistant-section"><div className="section-heading"><div><span className="eyebrow">ASK YOUR OFFICE</span><h3>گفتوگۆ لەگەڵ ئۆفیس</h3></div><span className="ai-chip"><Sparkles size={13}/> Gemini API</span></div><div className="chat-panel"><div className="chat-welcome"><div className="chat-orb"><Bot size={25}/></div><div><b>سڵاو! چ دەتوانم بۆت بکەم؟</b><p>پرسیارەکەت بنووسە؛ ئەجێنتی ئێستا: {activeAgent.name}.</p></div></div><div className="prompt-row">{quickPrompts.map(prompt => <button key={prompt} onClick={() => { setMessage(prompt); askAI(prompt); }}>{prompt}<ArrowUpLeft size={13}/></button>)}</div><form className="chat-input" onSubmit={e => { e.preventDefault(); askAI(); }}><input value={message} onChange={e => setMessage(e.target.value)} placeholder="پرسیارەکەت لێرە بنووسە..." aria-label="پرسیار"/><button disabled={busy || !message.trim()} aria-label="ناردن">{busy ? <span className="spinner"/> : <Send size={18}/>}</button></form>{notice && <div className="notice"><X size={15}/>{notice}</div>}{answer && <div className="answer-box"><div className="answer-head"><span><Sparkles size={15}/> وەڵامی {answerAgentName || activeAgent.name}</span><button onClick={() => speak(answer)} disabled={speaking}><Volume2 size={16}/>{speaking ? "دەنگ دروست دەکرێت..." : "بیخوێنەوە"}</button></div><p>{answer}</p></div>}</div></section>
+        <section id="assistant" className="content-section assistant-section"><div className="section-heading"><div><span className="eyebrow">ASK YOUR OFFICE</span><h3>گفتوگۆ لەگەڵ ئۆفیس</h3></div><span className="ai-chip"><Sparkles size={13}/> Gemini API</span></div><div className="chat-panel"><div className="chat-welcome"><div className="chat-orb"><Bot size={25}/></div><div><b>سڵاو! چ دەتوانم بۆت بکەم؟</b><p>پرسیارەکەت بنووسە؛ ئەجێنتی ئێستا: {activeAgent.name}.</p></div></div><div className="prompt-row">{quickPrompts.map(prompt => <button key={prompt} onClick={() => { setMessage(prompt); askAI(prompt); }}>{prompt}<ArrowUpLeft size={13}/></button>)}</div><form className="chat-input" onSubmit={e => { e.preventDefault(); askAI(); }}><input value={message} onChange={e => setMessage(e.target.value)} placeholder="پرسیارەکەت لێرە بنووسە..." aria-label="پرسیار"/><button disabled={busy || !message.trim()} aria-label="ناردن">{busy ? <span className="spinner"/> : <Send size={18}/>}</button></form>{notice && <div className="notice"><X size={15}/>{notice}</div>}{answer && <div className="answer-box"><div className="answer-head"><span><Sparkles size={15}/> وەڵامی {answerAgentName || activeAgent.name}</span><button onClick={() => speak(answer)} disabled={speaking}><Volume2 size={16}/>{speaking ? "دەنگ دروست دەکرێت..." : "بیخوێنەوە"}</button></div><p>{answer}</p>{automationJobId && <div className="automation-approval-actions"><button type="button" className="outline-button" disabled={busy} onClick={() => void handleAutomationAction("approve")}>پەسەندکردن و خشتەکردن</button><button type="button" className="outline-button" disabled={busy} onClick={() => void handleAutomationAction("cancel")}>ڕەتکردنەوە</button></div>}</div>}</div></section>
 
         <div className="two-column"><section id="voice" className="feature-card voice-card"><div className="feature-icon"><Mic size={20}/></div><span className="eyebrow">KURDISH VOICE</span><h3>بە دەنگ قسە بکە</h3><p>وەڵامەکانی ئۆفیس بە دەنگی ناوخۆی مۆبایل گوێ لێ بگرە؛ بەردەستبوونی دەنگی سۆرانی بە ئامێرەکەتەوە پەیوەستە.</p><button className="outline-button" onClick={() => speak("سڵاو، بەخێربێیت بۆ ئۆفیسی زیرەکی کوردی. چ خزمەتێکت پێشکەش بکەم؟")}><Play size={15}/> تاقیکردنەوەی دەنگ</button></section>
           <section className="feature-card market-card"><div className="feature-icon gold-icon"><TrendingUp size={20}/></div><span className="eyebrow">MARKET INTELLIGENCE</span><h3>زێڕ، دۆلار و دراو</h3><p>نرخە ڕاستەوخۆکان لە بەشی ئامرازە زیندووەکان ببینە.</p><a className="coming-label" href="#market">کردنەوەی بازاڕ <ArrowUpLeft size={13}/></a></section></div>

@@ -1,0 +1,1 @@
+alter table public.automation_jobs drop constraint if exists automation_jobs_status_check; alter table public.automation_jobs add constraint automation_jobs_status_check check (status in ('awaiting_approval', 'scheduled', 'processing', 'sent', 'cancelled', 'failed'));

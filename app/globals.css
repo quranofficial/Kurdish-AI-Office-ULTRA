@@ -75,3 +75,7 @@
 .task-spin{animation:spin .8s linear infinite}
 @media(max-width:900px){.task-form{grid-template-columns:1fr 1fr}.task-form>button{min-height:38px}}
 @media(max-width:520px){.task-panel{padding:12px}.task-form{grid-template-columns:1fr}.task-toolbar{align-items:flex-start}.task-filters{gap:5px}.task-filters button{padding:7px 8px;font-size:8px}}
+
+
+.automation-approval-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.automation-approval-actions .outline-button { min-height: 40px; }
