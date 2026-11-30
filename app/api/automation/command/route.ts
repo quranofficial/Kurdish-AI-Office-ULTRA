@@ -114,7 +114,8 @@ export async function POST(request: NextRequest) {
     }
 
     const publishMode = parsed.publishMode === "auto" ? "auto" : "approval";
-    const status = publishMode === "auto" ? "scheduled" : "awaiting_approval";
+    const immediate = publishMode === "auto" && !parsed.scheduledAt && !hasFutureCue;
+    const status = publishMode === "auto" ? (immediate ? "processing" : "scheduled") : "awaiting_approval";
     const insertResponse = await fetch(`${supabaseUrl.replace(/\/$/, "")}/rest/v1/automation_jobs`, {
       method: "POST",
       headers: {
@@ -138,6 +139,63 @@ export async function POST(request: NextRequest) {
     if (!insertResponse.ok || !Array.isArray(inserted) || !inserted[0]?.id) {
       return NextResponse.json({ error: "تۆمارکردنی ئەرک لە Supabase سەرکەوتوو نەبوو. پشکنینی خشتەی automation_jobs بکە." }, { status: 502 });
     }
+    if (immediate) {
+      const token = process.env.TELEGRAM_BOT_TOKEN;
+      const chatId = process.env.TELEGRAM_CHAT_ID;
+      if (!token || !chatId) {
+        await fetch(`${supabaseUrl.replace(/\\/$/, "")}/rest/v1/automation_jobs?id=eq.${inserted[0].id}&status=eq.processing`, {
+          method: "PATCH",
+          headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ status: "failed", last_error: "Missing Telegram bot configuration" }),
+          cache: "no-store"
+        });
+        return NextResponse.json({ handled: true, jobId: inserted[0].id, status: "failed", answer: "پۆستەکە تۆمار کرا، بەڵام TELEGRAM_BOT_TOKEN یان TELEGRAM_CHAT_ID دانەنراوە." });
+      }
+      try {
+        const telegram = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chat_id: chatId, text: parsed.content.trim().slice(0, 4096), disable_web_page_preview: true }),
+          cache: "no-store",
+          signal: AbortSignal.timeout(15000)
+        });
+        const result = await telegram.json().catch(() => ({}));
+        if (!telegram.ok || result?.ok !== true) {
+          throw new Error(typeof result?.description === "string" ? result.description : "Telegram rejected the message");
+        }
+        await fetch(`${supabaseUrl.replace(/\\/$/, "")}/rest/v1/automation_jobs?id=eq.${inserted[0].id}&status=eq.processing`, {
+          method: "PATCH",
+          headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ status: "sent", sent_at: new Date().toISOString(), last_error: null }),
+          cache: "no-store",
+          signal: AbortSignal.timeout(8000)
+        });
+        return NextResponse.json({
+          handled: true,
+          jobId: inserted[0].id,
+          status: "sent",
+          publishMode,
+          scheduledAt: scheduledAt.toISOString(),
+          answer: "پۆستەکە ڕاستەوخۆ و بە سەرکەوتوویی بۆ Telegram نێردرا؛ چاوەڕوانی ٥ خولەک ناکات."
+        });
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : "Unknown Telegram error";
+        await fetch(`${supabaseUrl.replace(/\\/$/, "")}/rest/v1/automation_jobs?id=eq.${inserted[0].id}&status=eq.processing`, {
+          method: "PATCH",
+          headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ status: "failed", last_error: detail.slice(0, 500) }),
+          cache: "no-store",
+          signal: AbortSignal.timeout(8000)
+        });
+        return NextResponse.json({
+          handled: true,
+          jobId: inserted[0].id,
+          status: "failed",
+          answer: "ناردنی ڕاستەوخۆ بۆ Telegram سەرکەوتوو نەبوو: " + detail
+        });
+      }
+    }
+
     return NextResponse.json({
       handled: true,
       jobId: inserted[0].id,
@@ -145,7 +203,7 @@ export async function POST(request: NextRequest) {
       publishMode,
       scheduledAt: scheduledAt.toISOString(),
       answer: publishMode === "auto"
-        ? `پۆستەکە خۆکارانە بۆ Telegram خشتە کرا بۆ ${new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Baghdad", dateStyle: "medium", timeStyle: "short" }).format(scheduledAt)} بە کاتی عێراق.`
+        ? `پۆستەکە بۆ Telegram خشتە کرا بۆ ${new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Baghdad", dateStyle: "medium", timeStyle: "short" }).format(scheduledAt)} بە کاتی عێراق.`
         : `پۆستەکە ئامادە کرا. بۆ ناردن/خشتەکردنی، تکایە پەسەندی بکە. کات: ${new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Baghdad", dateStyle: "medium", timeStyle: "short" }).format(scheduledAt)} بە کاتی عێراق.`
     });
   } catch {
