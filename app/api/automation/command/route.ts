@@ -31,7 +31,7 @@ function parseRelativeSchedule(message: string, now: Date): Date | null {
   const re = new RegExp("(?:دوای\\s*)?" + numberPattern + "\\s*" + unitPattern + "\\s*(?:تر|دواتر)?", "i");
   const match = text.match(re);
   if (!match) return null;
-  const amount = /^\\d+$/.test(match[1]) ? Number(match[1]) : numberWords[match[1]];
+  const amount = /^\d+$/.test(match[1]) ? Number(match[1]) : numberWords[match[1]];
   if (!amount || amount < 1 || amount > 10000) return null;
   const unit = match[2];
   const milliseconds = /خولەک|دقیقە/.test(unit) ? amount * 60_000
@@ -47,7 +47,7 @@ function baghdadWallClockToUtc(year: number, month: number, day: number, hour: n
 
 function parseClockSchedule(message: string, now: Date): Date | null {
   const text = normalizeDigits(message.toLowerCase());
-  const match = text.match(/(?:کاتژمێر|لە\\s*کاتژمێر)\\s*(\\d{1,2})(?::(\\d{2}))?\\s*(بەیانی|نیوەڕۆ|ئێوارە|شەو)?/);
+  const match = text.match(/(?:کاتژمێر|لە\s*کاتژمێر)\s*(\d{1,2})(?::(\d{2}))?\s*(بەیانی|نیوەڕۆ|ئێوارە|شەو)?/);
   if (!match) return null;
   let hour = Number(match[1]);
   const minute = Number(match[2] || 0);
@@ -70,7 +70,7 @@ function parseClockSchedule(message: string, now: Date): Date | null {
 
 function hasFutureScheduleCue(message: string) {
   const text = normalizeDigits(message.toLowerCase());
-  return /(سبەی|ئەمشەو|دوای\\s*\\d+|\\d+\\s*(?:خولەک|دقیقە|کاتژمێر|ڕۆژ|هەفتە)|دواتر|پاش\\s*\\d+|هەفتەی داهاتوو|tomorrow|tonight|in\\s+\\d+\\s+(?:hours?|minutes?|days?)|next week|later|کاتژمێر\\s*\\d)/i.test(text);
+  return /(سبەی|ئەمشەو|دوای\s*\d+|\d+\s*(?:خولەک|دقیقە|کاتژمێر|ڕۆژ|هەفتە)|دواتر|پاش\s*\d+|هەفتەی داهاتوو|tomorrow|tonight|in\s+\d+\s+(?:hours?|minutes?|days?)|next week|later|کاتژمێر\s*\d)/i.test(text);
 }
 
 function extractJson(value: string): ParsedCommand | null {
