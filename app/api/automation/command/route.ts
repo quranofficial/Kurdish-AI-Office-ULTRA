@@ -26,9 +26,9 @@ function parseRelativeSchedule(message: string, now: Date): Date | null {
     یەک: 1, یەکێک: 1, دوو: 2, سێ: 3, چوار: 4, پێنج: 5,
     شەش: 6, حەوت: 7, هەشت: 8, نۆ: 9, دە: 10
   };
-  const numberPattern = "(\\\\d+|یەکێک|یەک|دوو|سێ|چوار|پێنج|شەش|حەوت|هەشت|نۆ|دە)";
+  const numberPattern = "(\\d+|یەکێک|یەک|دوو|سێ|چوار|پێنج|شەش|حەوت|هەشت|نۆ|دە)";
   const unitPattern = "(خولەک|خولەکی|دقیقە|کاتژمێر|کاتژمێری|ڕۆژ|ڕۆژی|هەفتە|هەفتەی)";
-  const re = new RegExp("(?:دوای\\\\s*)?" + numberPattern + "\\\\s*" + unitPattern + "\\\\s*(?:تر|دواتر)?", "i");
+  const re = new RegExp("(?:دوای\\s*)?" + numberPattern + "\\s*" + unitPattern + "\\s*(?:تر|دواتر)?", "i");
   const match = text.match(re);
   if (!match) return null;
   const amount = /^\\d+$/.test(match[1]) ? Number(match[1]) : numberWords[match[1]];
