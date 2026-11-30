@@ -75,3 +75,24 @@
 .task-spin{animation:spin .8s linear infinite}
 @media(max-width:900px){.task-form{grid-template-columns:1fr 1fr}.task-form>button{min-height:38px}}
 @media(max-width:520px){.task-panel{padding:12px}.task-form{grid-template-columns:1fr}.task-toolbar{align-items:flex-start}.task-filters{gap:5px}.task-filters button{padding:7px 8px;font-size:8px}}
+
+
+/* Conversation history workspace */
+.history-layout{display:grid;grid-template-columns:minmax(180px,230px) minmax(0,1fr);gap:14px;align-items:start}
+.history-sidebar{min-width:0;padding:12px;border:1px solid var(--line);background:#0e1727;border-radius:13px}
+.history-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.history-title b{font-size:11px;color:#dce4f4}
+.history-title button{border:1px solid #9b8cff55;background:#8b7aff18;color:#c5bcff;border-radius:8px;padding:7px 8px;font:inherit;font-size:9px;cursor:pointer;white-space:nowrap}
+.history-list{display:flex;flex-direction:column;gap:6px;max-height:330px;overflow:auto}
+.history-item{display:flex;flex-direction:column;gap:5px;min-width:0;text-align:right;border:1px solid transparent;background:#151f31;color:#dce4f4;border-radius:9px;padding:9px;cursor:pointer}
+.history-item b{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.history-item small,.history-empty{font-size:8px;color:#8190a9}
+.history-item.active{border-color:#9b8cff88;background:#8b7aff18}
+.chat-workspace{min-width:0}
+.chat-transcript{display:flex;flex-direction:column;gap:8px;max-height:360px;overflow:auto;margin:14px 0;padding:2px}
+.chat-bubble{max-width:92%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#111a29}
+.chat-bubble.user{align-self:flex-end;background:#292448;border-color:#9b8cff44}
+.chat-bubble.assistant{align-self:flex-start}
+.chat-bubble small{font-size:9px;color:#b9adff}
+.chat-bubble p{margin:5px 0 0;font-size:11px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere;color:#e1e7f3}
+@media(max-width:760px){.history-layout{grid-template-columns:1fr}.history-sidebar{padding:10px}.history-list{flex-direction:row;max-height:none;overflow-x:auto;padding-bottom:3px}.history-item{flex:0 0 175px}.chat-transcript{max-height:300px}}
