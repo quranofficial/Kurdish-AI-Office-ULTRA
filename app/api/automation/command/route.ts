@@ -77,9 +77,11 @@ export async function POST(request: NextRequest) {
 یاساکان:
 - ئەگەر داواکارییەکە پۆستی Telegram یان خشتەکردنی پۆست نییە، intent=none.
 - کاتەکانی وەک سبەی، ئەمشەو، ١١ شەو بە کاتی Asia/Baghdad وەربگرە و scheduledAt بە ISO UTC بنووسە.
-- ئەگەر بەکارهێنەر بە ڕوونی فەرمانی ناردن/بڵاوکردنەوەی خۆکار دا، publishMode=auto.
-- ئەگەر داوای ئامادەکردن، پێداچوونەوە، یان پەسەندکردنی پێش ناردن کرد، publishMode=approval.
-- لە کاتی گوماندا publishMode=approval.
+- ئەگەر بەکارهێنەر وتی «ئێستا»، «ڕاستەوخۆ»، «یەکسەر»، «بێ چاوەڕوانی»، واتە ناردنی ئێستا؛ scheduledAt=null و publishMode=auto.
+- ئەگەر بەکارهێنەر ڕۆژ/کات یان ماوەیەکی داهاتووی دیاری کرد، scheduledAt بەو کاتە دیاری بکە و publishMode=auto.
+- تەنها ئەگەر بەکارهێنەر بە ڕوونی وتی پێش ناردن پەسەندی وەربگرە، پێداچوونەوە بکە، یان تەنها draft ئامادە بکە، publishMode=approval.
+- هەرگیز فەرمانی «ئێستا بینێرە» مەگۆڕە بۆ approval یان scheduled.
+- لە کاتی نادیاریی کاتی ناردندا، ئەگەر فەرمانی ڕاستەوخۆ هەیە، scheduledAt=null بێت.
 - ئەگەر بابەت دیار نییە و ناتوانیت لە فەرمانەکەوە دەقێکی دروست ئامادە بکەیت، needsClarification=true و تەنها یەک پرسیاری ڕوون بنووسە.
 - ئەگەر بابەت دیارە، دەقی کورت و ڕاستگۆیانە دروست بکە؛ هیچ هەواڵ یان ڕووداوێکی ساختە مەخە ناو پۆست.
 - زمان هەمیشە کوردیی سۆرانی بێت.`,
@@ -97,24 +99,33 @@ export async function POST(request: NextRequest) {
       : "";
     const parsed = extractJson(raw);
     if (!parsed || parsed.intent !== "schedule_telegram_post") return NextResponse.json({ handled: false });
-    if (parsed.needsClarification || !parsed.content?.trim()) {
+
+    // User wording, not Gemini's guess, decides whether this is immediate, scheduled, or approval-only.
+    const hasFutureCue = /(سبەی|ئەمشەو|دوای\\s*(?:\\d+|[٠-٩]+|یەک|دوو|سێ|چوار|پێنج|شەش|حەوت|هەشت|نۆ|دە)\\s*(?:کاتژمێر|خولەک|ڕۆژ)|دواتر|پاش\\s*(?:\\d+|[٠-٩]+)|هەفتەی داهاتوو|tomorrow|tonight|in\\s+\\d+\\s+(?:hours?|minutes?|days?)|next week|later)/i.test(message);
+    const explicitImmediate = /(ڕاستەوخۆ|یەکسەر|ئێستا|هەر ئێستا|بێ چاوەڕوانی|send now|right away|immediately)/i.test(message);
+    const explicitApproval = /(پێش ناردن پەسەندی|پەسەندم بکە|پێداچوونەوە بکە|تەنها ئامادەی بکە|draft only|approval required)/i.test(message);
+    const explicitSchedule = hasFutureCue || /(خشتەی بکە|لە کاتژمێر|کاتژمێر\\s*[٠-٩0-9]|schedule it|schedule for)/i.test(message);
+    const wantsImmediate = explicitImmediate && !explicitSchedule && !explicitApproval;
+
+    if (!parsed.content?.trim() || (parsed.needsClarification && !wantsImmediate)) {
       return NextResponse.json({
         handled: true,
         answer: parsed.clarificationQuestion?.trim() || "تکایە بابەتی پۆستەکە دیاری بکە."
       });
     }
-
-    const hasFutureCue = /(سبەی|ئەمشەو|دوای|دواتر|پاش|هەفتەی داهاتوو|tomorrow|tonight|next week|later)/i.test(message);
-    if (hasFutureCue && !parsed.scheduledAt) {
-      return NextResponse.json({ handled: true, answer: "کاتەکە بە دڵنیایی دیاری نەکرا. تکایە بەروار و کاتی ورد بنووسە." });
+    if (explicitSchedule && !parsed.scheduledAt) {
+      return NextResponse.json({ handled: true, answer: "کاتی داواکراو بە دڵنیایی دیاری نەکرا. تکایە ڕۆژ و کاتەکە بە ڕوونی بنووسە." });
     }
-    const scheduledAt = parsed.scheduledAt ? new Date(parsed.scheduledAt) : new Date();
+
+    const scheduledAt = explicitSchedule ? new Date(parsed.scheduledAt as string) : new Date();
     if (Number.isNaN(scheduledAt.getTime()) || scheduledAt.getTime() < Date.now() - 60_000 || scheduledAt.getTime() > Date.now() + 90 * 24 * 60 * 60 * 1000) {
       return NextResponse.json({ handled: true, answer: "کاتی داواکراو دروست نییە یان لە ٩٠ ڕۆژ زیاتر دوورە. تکایە کاتێکی تر دیاری بکە." });
     }
 
-    const publishMode = parsed.publishMode === "auto" ? "auto" : "approval";
-    const immediate = publishMode === "auto" && !parsed.scheduledAt && !hasFutureCue;
+    const publishMode = explicitApproval
+      ? "approval"
+      : (wantsImmediate || explicitSchedule || parsed.publishMode === "auto" ? "auto" : "approval");
+    const immediate = wantsImmediate || (publishMode === "auto" && !explicitSchedule);
     const status = publishMode === "auto" ? (immediate ? "processing" : "scheduled") : "awaiting_approval";
     const insertResponse = await fetch(`${supabaseUrl.replace(/\/$/, "")}/rest/v1/automation_jobs`, {
       method: "POST",
