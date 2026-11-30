@@ -399,13 +399,13 @@ export default function Home() {
 
         <section id="assistant" className="content-section assistant-section"><div className="section-heading"><div><span className="eyebrow">ASK YOUR OFFICE</span><h3>گفتوگۆ لەگەڵ ئۆفیس</h3></div><span className="ai-chip"><Sparkles size={13}/> Gemini API</span></div><div className="chat-panel">
           <div className="history-layout">
-            {user && <aside className="history-sidebar">
-              <div className="history-title"><b>مێژووی گفتوگۆ</b><button type="button" onClick={startNewConversation}>+ گفتوگۆی نوێ</button></div>
-              {historyLoading ? <small className="history-empty">چاوەڕێبە...</small> : conversations.length === 0 ? <small className="history-empty">هێشتا گفتوگۆیەک نییە.</small> :
+            <aside className="history-sidebar">
+              <div className="history-title"><b>مێژووی گفتوگۆ</b>{user && <button type="button" onClick={startNewConversation}>+ گفتوگۆی نوێ</button>}</div>
+              {!user ? <small className="history-empty">بۆ مێژووی تایبەت بچۆ ژوورەوە.</small> : historyLoading ? <small className="history-empty">چاوەڕێبە...</small> : conversations.length === 0 ? <small className="history-empty">هێشتا گفتوگۆیەک نییە.</small> :
                 <div className="history-list">{conversations.map(item => <button type="button" key={item.id} className={conversationId === item.id ? "history-item active" : "history-item"} onClick={() => void openConversation(item)}>
                   <b>{item.title || "گفتوگۆی نوێ"}</b><small>{new Date(item.updated_at).toLocaleString("ku-IQ", { dateStyle: "short", timeStyle: "short" })}</small>
                 </button>)}</div>}
-            </aside>}
+            </aside>
             <div className="chat-workspace">
               <div className="chat-welcome"><div className="chat-orb"><Bot size={25}/></div><div><b>سڵاو! چ دەتوانم بۆت بکەم؟</b><p>پرسیارەکەت بنووسە؛ ئەجێنتی ئێستا: {activeAgent.name}.</p></div></div>{chatMessages.length > 0 && <div className="chat-transcript">{chatMessages.map((item, index) => <article key={item.id ?? `${item.created_at}-${index}`} className={`chat-bubble ${item.role}`}><small>{item.role === "user" ? "تۆ" : (agentCatalog.find(agent => agent.id === item.agent_id)?.name ?? "AI")}</small><p>{item.content}</p></article>)}</div>}<div className="prompt-row">{quickPrompts.map(prompt => <button key={prompt} onClick={() => { setMessage(prompt); askAI(prompt); }}>{prompt}<ArrowUpLeft size={13}/></button>)}</div><form className="chat-input" onSubmit={e => { e.preventDefault(); askAI(); }}><input value={message} onChange={e => setMessage(e.target.value)} placeholder="پرسیارەکەت لێرە بنووسە..." aria-label="پرسیار"/><button disabled={busy || !message.trim()} aria-label="ناردن">{busy ? <span className="spinner"/> : <Send size={18}/>}</button></form>{notice && <div className="notice"><X size={15}/>{notice}</div>}{answer && <div className="answer-box"><div className="answer-head"><span><Sparkles size={15}/> وەڵامی {answerAgentName || activeAgent.name}</span><button onClick={() => speak(answer)} disabled={speaking}><Volume2 size={16}/>{speaking ? "دەنگ دروست دەکرێت..." : "بیخوێنەوە"}</button></div><p>{answer}</p></div>}</div></div></section>
 
