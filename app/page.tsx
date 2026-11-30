@@ -43,6 +43,7 @@ export default function Home() {
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [selectedAgent, setSelectedAgent] = useState("personal");
   const [agentsLoaded, setAgentsLoaded] = useState(false);
+  const [preferencesForUser, setPreferencesForUser] = useState<string | null>(null);
   useEffect(() => {
     if (!supabase) return;
     supabase.auth.getSession().then(({ data }) => setUser(data.session?.user ?? null));
