@@ -15,6 +15,9 @@ import {
 
 type Agent = { id: string; name: string; role: string; icon: typeof Bot; color: string; status: string; enabled: boolean };
 
+type Conversation = { id: string; title: string; agent_id: string; updated_at: string; created_at: string };
+type ChatMessage = { id?: string; role: "user" | "assistant"; content: string; agent_id: string; created_at?: string };
+
 const initialAgents: Agent[] = [
   { id: "news", name: "هەواڵنامە", role: "هەواڵی کوردستان و جیهان", icon: Newspaper, color: "violet", status: "Google Search", enabled: true },
   { id: "gold", name: "شارەزای زێڕ و دراو", role: "نرخ و شیکردنەوەی بازاڕ", icon: CircleDollarSign, color: "gold", status: "Dinarlive", enabled: true },
@@ -41,6 +44,9 @@ export default function Home() {
   const [authBusy, setAuthBusy] = useState(false);
   const [authNotice, setAuthNotice] = useState("");
   const [conversationId, setConversationId] = useState<string | null>(null);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
   const [selectedAgent, setSelectedAgent] = useState("personal");
   const [agentsLoaded, setAgentsLoaded] = useState(false);
   useEffect(() => {
@@ -53,21 +59,48 @@ export default function Home() {
     return () => subscription.unsubscribe();
   }, []);
   useEffect(() => {
-    if (!supabase || !user) return;
     let active = true;
+    if (!supabase || !user) {
+      setConversations([]);
+      setConversationId(null);
+      setChatMessages([]);
+      return () => { active = false; };
+    }
+    setHistoryLoading(true);
     (async () => {
-      const { data: conversations } = await supabase
-        .from("conversations").select("id").eq("user_id", user.id)
-        .order("updated_at", { ascending: false }).limit(1);
-      const latestId = conversations?.[0]?.id;
-      if (!active || !latestId) return;
-      setConversationId(latestId);
-      const { data: history } = await supabase
-        .from("messages").select("role,content").eq("conversation_id", latestId)
-        .order("created_at", { ascending: true }).limit(40);
-      if (!active || !history) return;
-      const lastAssistant = [...history].reverse().find(item => item.role === "assistant");
-      if (lastAssistant?.content) setAnswer(lastAssistant.content);
+      const { data, error } = await supabase
+        .from("conversations")
+        .select("id,title,agent_id,updated_at,created_at")
+        .eq("user_id", user.id)
+        .order("updated_at", { ascending: false })
+        .limit(100);
+      if (!active) return;
+      if (!error) {
+        const items = (data ?? []) as Conversation[];
+        setConversations(items);
+        if (items.length) {
+          const latest = items[0];
+          setConversationId(latest.id);
+          const { data: messages } = await supabase
+            .from("messages")
+            .select("id,role,content,agent_id,created_at")
+            .eq("conversation_id", latest.id)
+            .eq("user_id", user.id)
+            .order("created_at", { ascending: true })
+            .limit(100);
+          if (!active) return;
+          const rows = (messages ?? []) as ChatMessage[];
+          setChatMessages(rows);
+          const lastAssistant = [...rows].reverse().find(item => item.role === "assistant");
+          setAnswer(lastAssistant?.content ?? "");
+          setSelectedAgent(latest.agent_id || "personal");
+        } else {
+          setConversationId(null);
+          setChatMessages([]);
+          setAnswer("");
+        }
+      }
+      if (active) setHistoryLoading(false);
     })();
     return () => { active = false; };
   }, [user]);
@@ -141,6 +174,40 @@ export default function Home() {
     setAuthNotice(error ? "چوونەدەرەوە سەرکەوتوو نەبوو." : "چوویتە دەرەوە.");
   }
 
+  async function openConversation(item: Conversation) {
+    if (!supabase || !user || historyLoading) return;
+    setHistoryLoading(true);
+    setNotice("");
+    const { data, error } = await supabase
+      .from("messages")
+      .select("id,role,content,agent_id,created_at")
+      .eq("conversation_id", item.id)
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: true })
+      .limit(100);
+    if (error) {
+      setNotice("کردنەوەی گفتوگۆ سەرکەوتوو نەبوو: " + error.message);
+    } else {
+      const rows = (data ?? []) as ChatMessage[];
+      setConversationId(item.id);
+      setChatMessages(rows);
+      setSelectedAgent(item.agent_id || "personal");
+      setAnswer([...rows].reverse().find(row => row.role === "assistant")?.content ?? "");
+      setAnswerAgentName(agentCatalog.find(agent => agent.id === item.agent_id)?.name ?? "");
+      setMessage("");
+    }
+    setHistoryLoading(false);
+  }
+
+  function startNewConversation() {
+    setConversationId(null);
+    setChatMessages([]);
+    setAnswer("");
+    setAnswerAgentName("");
+    setMessage("");
+    setNotice("");
+  }
+
   async function askAI(text = message) {
     if (!text.trim() || busy) return;
     setBusy(true); setAnswer(""); setAnswerAgentName(""); setNotice("");
@@ -177,6 +244,20 @@ export default function Home() {
             { conversation_id: activeId, user_id: user.id, role: "assistant", agent_id: selectedAgent, content: data.answer }
           ]);
           if (saveError) throw saveError;
+          const now = new Date().toISOString();
+          await supabase.from("conversations").update({ updated_at: now }).eq("id", activeId).eq("user_id", user.id);
+          setChatMessages(current => [
+            ...current,
+            { role: "user", content: text, agent_id: selectedAgent, created_at: now },
+            { role: "assistant", content: data.answer, agent_id: selectedAgent, created_at: now }
+          ]);
+          setConversations(current => {
+            const existing = current.find(item => item.id === activeId);
+            const next: Conversation = existing
+              ? { ...existing, updated_at: now }
+              : { id: activeId!, title: text.slice(0, 80), agent_id: selectedAgent, created_at: now, updated_at: now };
+            return [next, ...current.filter(item => item.id !== activeId)];
+          });
         } catch {
           setNotice("وەڵامی AI وەرگیرا، بەڵام پاشەکەوتکردنی مێژووی گفتوگۆ سەرکەوتوو نەبوو.");
         }
@@ -316,7 +397,17 @@ export default function Home() {
 
         <section id="agents" className="content-section"><div className="section-heading"><div><span className="eyebrow">SPECIALIZED AI TEAM</span><h3>ئەجێنتە زیرەکەکان</h3></div><span className="count-pill">{enabledCount} چالاک</span></div><div className="agents-grid">{agents.map(agent => { const Icon = agent.icon; return <article className={`agent-card ${selectedAgent === agent.id ? "selected" : ""}`} key={agent.id}><div className="agent-top"><div className={`agent-icon ${agent.color}`}><Icon size={21}/></div><button className={`switch ${agent.enabled ? "on" : ""}`} onClick={event => { event.stopPropagation(); toggleAgent(agent.id); }} aria-label={agent.enabled ? "ناچالاککردن" : "چالاککردن"}><i/></button></div><h4>{agent.name}</h4><p>{agent.role}</p><div className="agent-bottom"><span className={agent.enabled ? "status-ready" : "status-off"}><i/>{agent.status}</span><button type="button" className="agent-select" onClick={() => setSelectedAgent(agent.id)}>{selectedAgent === agent.id ? "ئێستا هەڵبژێردراوە" : "هەڵبژێرە"}<ChevronLeft size={14}/></button></div></article>; })}</div></section>
 
-        <section id="assistant" className="content-section assistant-section"><div className="section-heading"><div><span className="eyebrow">ASK YOUR OFFICE</span><h3>گفتوگۆ لەگەڵ ئۆفیس</h3></div><span className="ai-chip"><Sparkles size={13}/> Gemini API</span></div><div className="chat-panel"><div className="chat-welcome"><div className="chat-orb"><Bot size={25}/></div><div><b>سڵاو! چ دەتوانم بۆت بکەم؟</b><p>پرسیارەکەت بنووسە؛ ئەجێنتی ئێستا: {activeAgent.name}.</p></div></div><div className="prompt-row">{quickPrompts.map(prompt => <button key={prompt} onClick={() => { setMessage(prompt); askAI(prompt); }}>{prompt}<ArrowUpLeft size={13}/></button>)}</div><form className="chat-input" onSubmit={e => { e.preventDefault(); askAI(); }}><input value={message} onChange={e => setMessage(e.target.value)} placeholder="پرسیارەکەت لێرە بنووسە..." aria-label="پرسیار"/><button disabled={busy || !message.trim()} aria-label="ناردن">{busy ? <span className="spinner"/> : <Send size={18}/>}</button></form>{notice && <div className="notice"><X size={15}/>{notice}</div>}{answer && <div className="answer-box"><div className="answer-head"><span><Sparkles size={15}/> وەڵامی {answerAgentName || activeAgent.name}</span><button onClick={() => speak(answer)} disabled={speaking}><Volume2 size={16}/>{speaking ? "دەنگ دروست دەکرێت..." : "بیخوێنەوە"}</button></div><p>{answer}</p></div>}</div></section>
+        <section id="assistant" className="content-section assistant-section"><div className="section-heading"><div><span className="eyebrow">ASK YOUR OFFICE</span><h3>گفتوگۆ لەگەڵ ئۆفیس</h3></div><span className="ai-chip"><Sparkles size={13}/> Gemini API</span></div><div className="chat-panel">
+          {user && <div className="history-layout">
+            <aside className="history-sidebar">
+              <div className="history-title"><b>مێژووی گفتوگۆ</b><button type="button" onClick={startNewConversation}>+ گفتوگۆی نوێ</button></div>
+              {historyLoading ? <small className="history-empty">چاوەڕێبە...</small> : conversations.length === 0 ? <small className="history-empty">هێشتا گفتوگۆیەک نییە.</small> :
+                <div className="history-list">{conversations.map(item => <button type="button" key={item.id} className={conversationId === item.id ? "history-item active" : "history-item"} onClick={() => void openConversation(item)}>
+                  <b>{item.title || "گفتوگۆی نوێ"}</b><small>{new Date(item.updated_at).toLocaleString("ku-IQ", { dateStyle: "short", timeStyle: "short" })}</small>
+                </button>)}</div>}
+            </aside>
+            <div className="chat-workspace">
+              <div className="chat-welcome"><div className="chat-orb"><Bot size={25}/></div><div><b>سڵاو! چ دەتوانم بۆت بکەم؟</b><p>پرسیارەکەت بنووسە؛ ئەجێنتی ئێستا: {activeAgent.name}.</p></div></div>{chatMessages.length > 0 && <div className="chat-transcript">{chatMessages.map((item, index) => <article key={item.id ?? `${item.created_at}-${index}`} className={`chat-bubble ${item.role}`}><small>{item.role === "user" ? "تۆ" : (agentCatalog.find(agent => agent.id === item.agent_id)?.name ?? "AI")}</small><p>{item.content}</p></article>)}</div>}<div className="prompt-row">{quickPrompts.map(prompt => <button key={prompt} onClick={() => { setMessage(prompt); askAI(prompt); }}>{prompt}<ArrowUpLeft size={13}/></button>)}</div><form className="chat-input" onSubmit={e => { e.preventDefault(); askAI(); }}><input value={message} onChange={e => setMessage(e.target.value)} placeholder="پرسیارەکەت لێرە بنووسە..." aria-label="پرسیار"/><button disabled={busy || !message.trim()} aria-label="ناردن">{busy ? <span className="spinner"/> : <Send size={18}/>}</button></form>{notice && <div className="notice"><X size={15}/>{notice}</div>}{answer && <div className="answer-box"><div className="answer-head"><span><Sparkles size={15}/> وەڵامی {answerAgentName || activeAgent.name}</span><button onClick={() => speak(answer)} disabled={speaking}><Volume2 size={16}/>{speaking ? "دەنگ دروست دەکرێت..." : "بیخوێنەوە"}</button></div><p>{answer}</p></div>}</div></div>}</section>
 
         <div className="two-column"><section id="voice" className="feature-card voice-card"><div className="feature-icon"><Mic size={20}/></div><span className="eyebrow">KURDISH VOICE</span><h3>بە دەنگ قسە بکە</h3><p>وەڵامەکانی ئۆفیس بە دەنگی ناوخۆی مۆبایل گوێ لێ بگرە؛ بەردەستبوونی دەنگی سۆرانی بە ئامێرەکەتەوە پەیوەستە.</p><button className="outline-button" onClick={() => speak("سڵاو، بەخێربێیت بۆ ئۆفیسی زیرەکی کوردی. چ خزمەتێکت پێشکەش بکەم؟")}><Play size={15}/> تاقیکردنەوەی دەنگ</button></section>
           <section className="feature-card market-card"><div className="feature-icon gold-icon"><TrendingUp size={20}/></div><span className="eyebrow">MARKET INTELLIGENCE</span><h3>زێڕ، دۆلار و دراو</h3><p>نرخە ڕاستەوخۆکان لە بەشی ئامرازە زیندووەکان ببینە.</p><a className="coming-label" href="#market">کردنەوەی بازاڕ <ArrowUpLeft size={13}/></a></section></div>
