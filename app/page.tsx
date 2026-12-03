@@ -74,15 +74,55 @@ export default function Home() {
     return () => { active = false; };
   }, [user]);
   useEffect(() => {
+    let active = true;
+    let localPreferences: { id: string; enabled: boolean }[] = [];
     try {
       const saved = localStorage.getItem("kai-ultra-agents-v2");
-      if (saved) {
-        const parsed = JSON.parse(saved) as { id: string; enabled: boolean }[];
-        setAgents(current => current.map(agent => ({ ...agent, enabled: parsed.find(item => item.id === agent.id)?.enabled ?? agent.enabled })));
-      }
+      if (saved) localPreferences = JSON.parse(saved) as { id: string; enabled: boolean }[];
     } catch { /* Ignore invalid local preferences and keep defaults. */ }
-    setAgentsLoaded(true);
-  }, []);
+
+    const loadPreferences = async () => {
+      const localMap = new Map(localPreferences.map(item => [item.id, item.enabled]));
+      if (localPreferences.length) {
+        setAgents(current => current.map(agent => ({
+          ...agent,
+          enabled: localMap.get(agent.id) ?? agent.enabled
+        })));
+      }
+
+      if (supabase && user) {
+        const { data, error } = await supabase
+          .from("agent_preferences")
+          .select("agent_id,enabled")
+          .eq("user_id", user.id);
+        if (!active) return;
+        if (error) {
+          setNotice("هێنانی ڕێکخستنی ئەجێنتەکان لە هەژمار سەرکەوتوو نەبوو؛ ڕێکخستنە ناوخۆییەکان بەکاردەهێنرێن.");
+        } else {
+          const cloudMap = new Map((data ?? []).map(item => [item.agent_id, item.enabled]));
+          const merged = initialAgents.map(agent => ({
+            user_id: user.id,
+            agent_id: agent.id,
+            enabled: cloudMap.get(agent.id) ?? localMap.get(agent.id) ?? agent.enabled
+          }));
+          setAgents(current => current.map(agent => ({
+            ...agent,
+            enabled: merged.find(item => item.agent_id === agent.id)?.enabled ?? agent.enabled
+          })));
+          const { error: syncError } = await supabase
+            .from("agent_preferences")
+            .upsert(merged, { onConflict: "user_id,agent_id" });
+          if (syncError && active) {
+            setNotice("ڕێکخستنەکان لەم ئامێرەدا پارێزراون، بەڵام هاوکاتکردنی کلاود سەرکەوتوو نەبوو.");
+          }
+        }
+      }
+      if (active) setAgentsLoaded(true);
+    };
+
+    void loadPreferences();
+    return () => { active = false; };
+  }, [user]);
   useEffect(() => {
     if (agentsLoaded) localStorage.setItem("kai-ultra-agents-v2", JSON.stringify(agents.map(({ id, enabled }) => ({ id, enabled }))));
   }, [agents, agentsLoaded]);
@@ -294,12 +334,23 @@ export default function Home() {
   function toggleAgent(id: string) {
     const target = agents.find(agent => agent.id === id);
     if (!target) return;
-    const willDisable = target.enabled;
-    if (willDisable && selectedAgent === id) {
+    const enabled = !target.enabled;
+    if (!enabled && selectedAgent === id) {
       const fallback = agents.find(agent => agent.id !== id && agent.enabled);
       if (fallback) setSelectedAgent(fallback.id);
     }
-    setAgents(current => current.map(agent => agent.id === id ? { ...agent, enabled: !agent.enabled } : agent));
+    setAgents(current => current.map(agent => agent.id === id ? { ...agent, enabled } : agent));
+    if (supabase && user) {
+      void (async () => {
+        try {
+          const { error } = await supabase.from("agent_preferences")
+            .upsert({ user_id: user.id, agent_id: id, enabled }, { onConflict: "user_id,agent_id" });
+          if (error) setNotice("گۆڕانکاریی ئەجێنت لەم ئامێرەدا جێبەجێکرا، بەڵام لە کلاود پاشەکەوت نەکرا.");
+        } catch {
+          setNotice("پەیوەندی بە کلاود پچڕا؛ گۆڕانکارییەکە تەنها لەم ئامێرەدا پارێزرا.");
+        }
+      })();
+    }
   }
 
   return (
