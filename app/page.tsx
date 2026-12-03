@@ -45,6 +45,7 @@ export default function Home() {
   const [selectedAgent, setSelectedAgent] = useState("personal");
   const [assistantTab, setAssistantTab] = useState<"chat" | "commands">("chat");
   const [agentsLoaded, setAgentsLoaded] = useState(false);
+  const [preferencesForUser, setPreferencesForUser] = useState<string | null>(null);
   useEffect(() => {
     if (!supabase) return;
     supabase.auth.getSession().then(({ data }) => setUser(data.session?.user ?? null));
@@ -86,6 +87,40 @@ export default function Home() {
   useEffect(() => {
     if (agentsLoaded) localStorage.setItem("kai-ultra-agents-v2", JSON.stringify(agents.map(({ id, enabled }) => ({ id, enabled }))));
   }, [agents, agentsLoaded]);
+  useEffect(() => {
+    let active = true;
+    if (!supabase || !user) {
+      setPreferencesForUser(null);
+      return () => { active = false; };
+    }
+    setPreferencesForUser(null);
+    (async () => {
+      const { data, error } = await supabase
+        .from("agent_preferences")
+        .select("agent_id,enabled")
+        .eq("user_id", user.id);
+      if (!active) return;
+      if (!error && data?.length) {
+        setAgents(current => current.map(agent => ({
+          ...agent,
+          enabled: data.find(item => item.agent_id === agent.id)?.enabled ?? agent.enabled
+        })));
+      }
+      setPreferencesForUser(user.id);
+    })();
+    return () => { active = false; };
+  }, [user]);
+
+  useEffect(() => {
+    if (!supabase || !user || preferencesForUser !== user.id) return;
+    const rows = agents.map(({ id, enabled }) => ({
+      user_id: user.id,
+      agent_id: id,
+      enabled
+    }));
+    void supabase.from("agent_preferences").upsert(rows, { onConflict: "user_id,agent_id" });
+  }, [agents, user, preferencesForUser]);
+
   const [message, setMessage] = useState("");
   const [answer, setAnswer] = useState("");
   const [answerAgentName, setAnswerAgentName] = useState("");
